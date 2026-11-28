@@ -725,11 +725,11 @@ export default function RefineView({
         </details>
       </section>
 
-      <section className="flex flex-col gap-4 md:sticky md:top-4 md:max-h-[calc(100vh-2rem)] md:self-start md:overflow-y-auto md:pr-1">
+      <section className="tool-panel flex flex-col gap-4 md:sticky md:top-4 md:max-h-[calc(100vh-2rem)] md:self-start md:overflow-y-auto md:pr-1">
         <div className={`space-y-3 surface p-4 ${view === '3d' ? 'order-last' : ''}`}>
           <h3 className="eyebrow">Plating</h3>
 
-          <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+          <div className="grid grid-cols-1 gap-x-3 gap-y-3 min-[340px]:grid-cols-2">
 
           <Field label="Composition">
             <Select value={spec.composition} options={COMPOSITIONS} onChange={(v) => set('composition', v)} />

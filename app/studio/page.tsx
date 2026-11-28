@@ -508,7 +508,7 @@ export default function Home() {
                               <span className="ml-2 font-sans text-xs uppercase tracking-wider text-approved">picked</span>
                             ) : null}
                           </h3>
-                          <p className="truncate text-xs text-muted">
+                          <p className="break-words text-xs text-muted">
                             {r.spec.plate.replace(/-/g, ' ')} &middot; {r.spec.height}
                           </p>
                         </div>

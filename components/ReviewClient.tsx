@@ -190,7 +190,7 @@ export default function ReviewClient({ shareId }: { shareId: string }) {
               >
                 {compared.map((r) => (
                   <div key={r.id} className="overflow-hidden rounded border border-rule bg-raised">
-                    <div className="plate-well h-72 w-full">
+                    <div className="plate-well aspect-square w-full">
                       <PlatingModel dish={dish} spec={r.spec} shareId={shareId} turntable={turntable} />
                     </div>
                     <div className="border-t border-rule px-3 py-2.5">
@@ -220,7 +220,7 @@ export default function ReviewClient({ shareId }: { shareId: string }) {
               <button
                 onClick={() => setTurntable((t) => !t)}
                 data-active={turntable}
-                className="segmented px-2.5 py-1 text-xs min-h-11 flex items-center data-[active=true]:bg-brand data-[active=true]:text-on-brand"
+                className="segmented shrink-0 whitespace-nowrap px-2.5 py-1 text-xs min-h-11 flex items-center data-[active=true]:bg-brand data-[active=true]:text-on-brand"
               >
                 Turntable
               </button>
@@ -239,7 +239,7 @@ export default function ReviewClient({ shareId }: { shareId: string }) {
                       on ? 'border-brand' : 'border-rule hover:border-rule-strong',
                     ].join(' ')}
                   >
-                    <PlatingThumb render={r} snapshot={snapshots[r.spec.id]} className="plate-well h-20 w-20" />
+                    <PlatingThumb render={r} snapshot={snapshots[r.spec.id]} className="plate-well h-20 w-20 sm:h-24 sm:w-24" />
                     {picked === r.spec.id ? (
                       <div className="bg-approved py-0.5 text-center text-xs text-paper font-medium">picked</div>
                     ) : null}
@@ -251,7 +251,7 @@ export default function ReviewClient({ shareId }: { shareId: string }) {
         ) : view === '3d' && focusedRender ? (
           <div className="space-y-3">
             <div className="overflow-hidden rounded-lg border border-rule-strong bg-raised">
-              <div className="relative plate-well h-80 sm:h-96 w-full">
+              <div className="relative plate-well aspect-square max-h-[75vh] w-full sm:aspect-[4/3]">
                 <PlatingModel
                   dish={dish}
                   spec={focusedRender.spec}
@@ -281,14 +281,14 @@ export default function ReviewClient({ shareId }: { shareId: string }) {
                   <button
                     onClick={() => setTurntable((t) => !t)}
                     data-active={turntable}
-                    className="segmented px-2.5 py-1 text-xs min-h-11 flex items-center data-[active=true]:bg-brand data-[active=true]:text-on-brand"
+                    className="segmented shrink-0 whitespace-nowrap px-2.5 py-1 text-xs min-h-11 flex items-center data-[active=true]:bg-brand data-[active=true]:text-on-brand"
                   >
                     Turntable
                   </button>
                   <button
                     onClick={() => setCaptureCommand({ nonce: Date.now() })}
                     title="Save this exact view as a PNG"
-                    className="segmented px-2.5 py-1 text-xs min-h-11 flex items-center"
+                    className="segmented shrink-0 whitespace-nowrap px-2.5 py-1 text-xs min-h-11 flex items-center"
                   >
                     Save view
                   </button>
@@ -325,7 +325,7 @@ export default function ReviewClient({ shareId }: { shareId: string }) {
                     r.spec.id === focused ? 'border-stone-900' : 'border-rule-strong hover:border-rule-strong',
                   ].join(' ')}
                 >
-                  <PlatingThumb render={r} snapshot={snapshots[r.spec.id]} className="plate-well h-20 w-20" />
+                  <PlatingThumb render={r} snapshot={snapshots[r.spec.id]} className="plate-well h-20 w-20 sm:h-24 sm:w-24" />
                   {picked === r.spec.id ? (
                     <div className="bg-approved py-0.5 text-center text-xs text-paper font-medium">picked</div>
                   ) : null}

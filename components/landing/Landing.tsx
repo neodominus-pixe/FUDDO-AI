@@ -96,7 +96,7 @@ export default function Landing({ fontClass }: { fontClass: string }) {
     <main className={`lp ${fontClass}`}>
       <header className="lp-nav" data-stuck={stuck}>
         <Link href="/" aria-label="FUDDO AI home">
-          <Logo tagline="AI Plating Studio" size={40} />
+          <Logo tagline="AI Plating Studio" size={36} />
         </Link>
         <nav className={menu ? 'open' : ''}>
           <a href="#lab" onClick={() => setMenu(false)}>
@@ -255,7 +255,7 @@ export default function Landing({ fontClass }: { fontClass: string }) {
       </section>
 
       <footer className="lp-footer">
-        <Logo tagline="AI Plating Studio" size={38} />
+        <Logo tagline="AI Plating Studio" size={36} />
         <nav>
           <a href="#lab">Try it</a>
           <a href="#process">How it works</a>

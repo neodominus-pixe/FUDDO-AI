@@ -40,7 +40,7 @@
   font-family: var(--serif);
   font-style: italic;
   font-weight: 400;
-  font-size: 1.1em;
+  font-size: 1em;
   letter-spacing: -0.025em;
   color: var(--brand-ink);
 }
@@ -62,7 +62,7 @@
 .lp-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-family: var(--mono);
   font-size: 12px;
   letter-spacing: 0.14em;
@@ -85,7 +85,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 20px;
   height: 72px;
   padding: 0 5vw;
   border-bottom: 1px solid transparent;
@@ -99,7 +99,7 @@
 .lp-nav > nav {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 32px;
   margin-left: auto;
 }
 .lp-nav > nav a {
@@ -114,8 +114,8 @@
 .lp-nav > nav a.lp-nav-cta {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 10px 18px;
+  gap: 8px;
+  padding: 12px 20px;
   border-radius: 99px;
   background: var(--ink);
   color: var(--paper);
@@ -134,8 +134,8 @@
 }
 .lp-hamb {
   display: none;
-  gap: 5px;
-  padding: 11px 10px;
+  gap: 4px;
+  padding: 12px 12px;
   border-radius: 10px;
   border: 1px solid var(--rule-strong);
   cursor: pointer;
@@ -163,9 +163,9 @@
   --px: 0;
   --py: 0;
   position: relative;
-  max-width: 1500px;
+  max-width: 1300px;
   margin: auto;
-  padding: 14px 5vw 64px;
+  padding: 16px 5vw 64px;
 }
 .lp-hero::before {
   content: '';
@@ -281,7 +281,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 26px;
+  margin-top: 28px;
 }
 .lp .brand-button,
 .lp .ghost-button {
@@ -307,7 +307,7 @@
 }
 .lp-tabs button {
   flex: 1;
-  padding: 9px 10px;
+  padding: 8px 12px;
   border-radius: 10px;
   color: var(--muted);
   font-size: 13px;
@@ -326,7 +326,7 @@
 .lp-ticket dl {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  padding: 14px 10px 10px;
+  padding: 16px 12px 12px;
   font-family: var(--mono);
 }
 .lp-ticket dt {
@@ -343,7 +343,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px;
+  padding: 12px;
   border-top: 1px dashed var(--rule-strong);
   color: var(--muted);
   font-family: var(--mono);
@@ -372,7 +372,7 @@
 
 .lp-marquee {
   overflow: hidden;
-  padding: 22px 0;
+  padding: 24px 0;
   border-block: 1px solid var(--rule);
 }
 .lp-marquee > div {
@@ -416,7 +416,7 @@
 .lp-section-head h2,
 .lp-xray-section h2,
 .lp-about h2 {
-  margin-top: 18px;
+  margin-top: 20px;
   font-size: clamp(38px, 5.6vw, 84px);
   font-weight: 800;
   letter-spacing: -0.05em;
@@ -427,7 +427,7 @@
 .lp-xray-section > div > p:last-child,
 .lp-about > div > p:last-child {
   max-width: 560px;
-  margin-top: 22px;
+  margin-top: 24px;
   color: var(--muted);
   font-size: 18px;
   line-height: 1.6;
@@ -437,7 +437,7 @@
 /* --- The plate lab -------------------------------------------------------- */
 
 .lp-lab-section {
-  max-width: 1400px;
+  max-width: 1300px;
   margin: auto;
   padding: 120px 5vw 40px;
   scroll-margin-top: 40px;
@@ -464,7 +464,7 @@
 .lp-docket header {
   display: flex;
   justify-content: space-between;
-  padding-bottom: 14px;
+  padding-bottom: 16px;
   border-bottom: 1px dashed var(--rule-strong);
   color: var(--muted);
   font-size: 12px;
@@ -481,7 +481,7 @@
 }
 .lp-docket input {
   width: 100%;
-  padding: 6px 0 10px;
+  padding: 8px 0 12px;
   border-bottom: 2px solid var(--rule-strong);
   background: transparent;
   color: var(--ink);
@@ -499,9 +499,9 @@
   display: grid;
   grid-template-columns: 14px minmax(0, 1fr) auto 68px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 11px 0;
+  padding: 12px 0;
   border-bottom: 1px dashed var(--rule);
   color: var(--muted);
   text-align: left;
@@ -510,7 +510,7 @@
 }
 .lp-docket li button:hover {
   color: var(--ink);
-  padding-left: 6px;
+  padding-left: 8px;
 }
 .lp-docket li button i,
 .lp-sauces i {
@@ -568,15 +568,15 @@
 }
 .lp-docket-foot {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   margin-top: auto;
-  padding-top: 26px;
+  padding-top: 28px;
 }
 .lp-fire {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   padding: 16px;
   border-radius: 14px;
   background: linear-gradient(140deg, var(--brand-bright), var(--brand));
@@ -622,9 +622,9 @@
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  gap: 22px;
+  gap: 24px;
   justify-items: center;
-  padding: 22px 26px 26px;
+  padding: 24px 28px 28px;
   border: 1px solid var(--rule);
   border-radius: 28px;
   background: radial-gradient(circle at 50% 46%, var(--plate-glow), var(--sunken) 72%);
@@ -645,7 +645,7 @@
   color: var(--brand-ink);
 }
 .lp-bench-head button {
-  padding: 7px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--rule-strong);
   border-radius: 99px;
   font: inherit;
@@ -782,7 +782,7 @@ button.lp-piece[data-dragging='true'] {
   bottom: -14px;
   z-index: 45;
   translate: -50% 0;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: 99px;
   background: var(--ink);
   color: var(--paper);
@@ -800,7 +800,7 @@ button.lp-piece[data-dragging='true'] {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
 }
 .lp-pips button {
   width: 34px;
@@ -836,7 +836,7 @@ button.lp-piece[data-dragging='true'] {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 7vw;
-  margin-top: 30px;
+  margin-top: 32px;
 }
 .lp-stage {
   position: sticky;
@@ -864,7 +864,7 @@ button.lp-piece[data-dragging='true'] {
 
 .lp-scene-brief {
   width: min(84%, 380px);
-  padding: 22px 22px 26px;
+  padding: 24px 24px 28px;
   border-radius: 10px;
   background: var(--ticket);
   box-shadow: 0 30px 60px -36px var(--shadow-deep);
@@ -882,8 +882,8 @@ button.lp-piece[data-dragging='true'] {
   text-transform: uppercase;
 }
 .lp-scene-brief h3 {
-  margin: 14px 0 12px;
-  padding-bottom: 14px;
+  margin: 16px 0 12px;
+  padding-bottom: 16px;
   border-bottom: 1px dashed var(--rule-strong);
   font-family: var(--font-geist-sans), sans-serif;
   font-size: 20px;
@@ -894,8 +894,8 @@ button.lp-piece[data-dragging='true'] {
   display: grid;
   grid-template-columns: 12px 1fr auto;
   align-items: center;
-  gap: 10px;
-  padding: 9px 0;
+  gap: 12px;
+  padding: 8px 0;
   border-bottom: 1px dashed var(--rule);
   opacity: 0;
 }
@@ -909,7 +909,7 @@ button.lp-piece[data-dragging='true'] {
   font-size: 12px;
 }
 .lp-scene-brief footer {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 /* Lines arrive one at a time, the way a ticket prints. */
 .lp-stage[data-active='0'] .lp-scene-brief li {
@@ -943,7 +943,7 @@ button.lp-piece[data-dragging='true'] {
 .lp-scene-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: clamp(10px, 1.6vw, 20px);
+  gap: clamp(12px, 1.6vw, 20px);
   width: 84%;
 }
 .lp-scene-grid > span {
@@ -963,9 +963,9 @@ button.lp-piece[data-dragging='true'] {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 22px;
+  gap: 24px;
   width: min(84%, 380px);
-  padding: 30px 26px 26px;
+  padding: 32px 28px 28px;
   border: 1px solid var(--rule);
   border-radius: 22px;
   background: var(--raised);
@@ -987,7 +987,7 @@ button.lp-piece[data-dragging='true'] {
   text-transform: uppercase;
 }
 .lp-scene-review h3 {
-  margin: 6px 0;
+  margin: 8px 0;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -1002,7 +1002,7 @@ button.lp-piece[data-dragging='true'] {
   z-index: 5;
   top: 9%;
   right: -7%;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border: 3px solid var(--approved);
   border-radius: 8px;
   background: color-mix(in srgb, var(--raised) 80%, transparent);
@@ -1048,8 +1048,8 @@ button.lp-piece[data-dragging='true'] {
   color: var(--brand-ink);
 }
 .lp-steps h3 {
-  margin: 10px 0 14px;
-  font-size: clamp(28px, 3.2vw, 44px);
+  margin: 12px 0 16px;
+  font-size: clamp(24px, 2.6vw, 36px);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -1082,7 +1082,7 @@ button.lp-piece[data-dragging='true'] {
 .lp-xray-section {
   max-width: 1300px;
   margin: auto;
-  padding: 60px 5vw 130px;
+  padding: 60px 5vw 132px;
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
   gap: 6vw;
@@ -1181,7 +1181,7 @@ button.lp-piece[data-dragging='true'] {
   position: absolute;
   left: 16px;
   bottom: 16px;
-  padding: 6px 11px;
+  padding: 8px 12px;
   border: 1px solid var(--rule);
   border-radius: 99px;
   background: var(--nav-glass);
@@ -1198,7 +1198,7 @@ button.lp-piece[data-dragging='true'] {
 .lp-about {
   max-width: 1300px;
   margin: auto;
-  padding: 0 5vw 130px;
+  padding: 0 5vw 132px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 7vw;
@@ -1219,7 +1219,7 @@ button.lp-piece[data-dragging='true'] {
   border-bottom: 1px solid var(--rule);
 }
 .lp-menu li > span {
-  padding-top: 5px;
+  padding-top: 4px;
   color: var(--brand-ink);
   font-family: var(--mono);
   font-size: 13px;
@@ -1231,7 +1231,7 @@ button.lp-piece[data-dragging='true'] {
   translate: 8px 0;
 }
 .lp-menu h3 {
-  font-size: clamp(22px, 2.2vw, 30px);
+  font-size: clamp(24px, 2.6vw, 36px);
   font-weight: 750;
   letter-spacing: -0.035em;
   transition: color 200ms ease;
@@ -1256,7 +1256,7 @@ button.lp-piece[data-dragging='true'] {
   gap: 40px;
   align-items: center;
   max-width: calc(1300px - 10vw);
-  margin: 0 5vw 90px;
+  margin: 0 5vw 92px;
   padding: clamp(40px, 6vw, 88px);
   border-radius: 36px;
   background: linear-gradient(140deg, var(--brand-bright), var(--brand) 70%);
@@ -1331,7 +1331,7 @@ button.lp-piece[data-dragging='true'] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 22px;
+  gap: 24px;
   padding: 36px 5vw;
   border-top: 1px solid var(--rule);
   color: var(--muted);
@@ -1361,7 +1361,7 @@ button.lp-piece[data-dragging='true'] {
     flex-direction: column;
     align-items: flex-start;
     gap: 20px;
-    padding: 24px 5vw 30px;
+    padding: 24px 5vw 32px;
     background: var(--paper);
     border-bottom: 1px solid var(--rule);
     box-shadow: 0 24px 40px -30px var(--shadow-deep);
@@ -1403,7 +1403,7 @@ button.lp-piece[data-dragging='true'] {
   /* The plate first on a phone: it is the thing to play with. */
   .lp-bench {
     order: -1;
-    padding: 18px 16px 22px;
+    padding: 20px 16px 24px;
     border-radius: 22px;
   }
   .lp-pips button {
@@ -1445,10 +1445,10 @@ button.lp-piece[data-dragging='true'] {
   .lp-about {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
-    padding-bottom: 90px;
+    padding-bottom: 92px;
   }
   .lp-xray-section {
-    padding-top: 30px;
+    padding-top: 32px;
   }
   .lp-xray {
     --lr: 74px;
@@ -1499,5 +1499,14 @@ button.lp-piece[data-dragging='true'] {
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
+  }
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .lp nav a,
+  .lp-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
   }
 }
