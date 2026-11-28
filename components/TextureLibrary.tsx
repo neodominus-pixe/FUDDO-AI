@@ -107,7 +107,7 @@ export default function TextureLibrary() {
                 </div>
                 <div className="space-y-2 p-2.5">
                   <div>
-                    <p className="truncate text-sm font-medium" title={t.name}>
+                    <p className="break-words text-sm font-medium" title={t.name}>
                       {t.name}
                     </p>
                     <p className="text-xs text-muted">

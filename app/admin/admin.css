@@ -7,9 +7,9 @@
 .admin-shell {
   width: 100%;
   min-width: 0;
-  max-width: 1320px;
+  max-width: 1280px;
   margin: auto;
-  padding: 2.5rem 1.5rem 5rem;
+  padding: 2.5rem 2rem 5rem;
   color: var(--ink);
 }
 
@@ -92,7 +92,7 @@
   background: var(--sunken);
   color: var(--ink);
   font: inherit;
-  padding: 10px 12px;
+  padding: 12px 12px;
   outline: none;
 }
 .admin-shell input:focus,
@@ -112,7 +112,7 @@
   margin-bottom: 32px;
 }
 .admin-stats article {
-  padding: 22px;
+  padding: 24px;
   border: 1px solid var(--rule);
   border-radius: 14px;
   background: var(--raised);
@@ -124,11 +124,11 @@
 }
 .admin-stats p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .admin-stats strong {
   display: block;
-  margin: 10px 0;
+  margin: 12px 0;
   font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.04em;
@@ -137,7 +137,7 @@
 }
 .admin-stats small {
   color: var(--faint);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* --- Tabs and panel -------------------------------------------------------- */
@@ -145,7 +145,7 @@
 .admin-tabs {
   display: flex;
   gap: 8px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
   border-bottom: 1px solid var(--rule);
   flex-wrap: wrap;
 }
@@ -153,7 +153,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  padding: 13px 18px;
+  padding: 12px 20px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -189,7 +189,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 20px 20px;
   border-bottom: 1px solid var(--rule);
   background: var(--sunken);
 }
@@ -206,7 +206,7 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 13px;
+  font-size: 15px;
 }
 .admin-panel th {
   background: var(--sunken);
@@ -236,8 +236,8 @@
 .admin-panel td span,
 .admin-panel td small {
   display: block;
-  margin-top: 5px;
-  font-size: 12px;
+  margin-top: 4px;
+  font-size: 13px;
   color: var(--faint);
 }
 .admin-panel td strong small {
@@ -246,7 +246,7 @@
 
 .admin-badge {
   display: inline-block;
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 99px;
   font-size: 12px;
   font-weight: 600;
@@ -271,11 +271,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 .admin-row-actions a,
 .admin-security > a {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 550;
   color: var(--brand-ink);
   white-space: nowrap;
@@ -287,7 +287,7 @@
   gap: 12px;
   padding: 16px 20px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .admin-pagination > div {
   display: flex;
@@ -295,11 +295,11 @@
 }
 .admin-empty {
   text-align: center;
-  padding: 50px 20px;
+  padding: 52px 20px;
   color: var(--muted);
 }
 .admin-empty h2 {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   font-size: 22px;
   font-weight: 700;
   color: var(--ink);
@@ -307,10 +307,10 @@
 
 .admin-notice,
 .admin-error {
-  padding: 13px 16px;
+  padding: 12px 16px;
   border-radius: 10px;
   margin: 16px 0;
-  font-size: 14px;
+  font-size: 16px;
 }
 .admin-notice {
   background: var(--approved-soft);
@@ -343,10 +343,10 @@
 .admin-settings dl > div {
   display: flex;
   justify-content: space-between;
-  gap: 15px;
+  gap: 16px;
   border-bottom: 1px solid var(--rule);
   padding: 12px 0;
-  font-size: 13px;
+  font-size: 15px;
 }
 .admin-settings dt {
   color: var(--muted);
@@ -356,7 +356,7 @@
   align-items: center;
   gap: 12px;
   margin-top: 20px;
-  font-size: 14px;
+  font-size: 16px;
 }
 .admin-toggle input {
   width: 18px;
@@ -382,7 +382,7 @@
   border-radius: 16px;
   background: var(--raised);
   color: var(--ink);
-  padding: 26px;
+  padding: 28px;
   box-shadow: 0 25px 100px -30px var(--shadow-deep);
 }
 .admin-modal::backdrop {
@@ -393,7 +393,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
   margin-bottom: 20px;
 }
 .admin-modal h2 {
@@ -402,23 +402,23 @@
   letter-spacing: -0.025em;
 }
 .admin-modal-head button {
-  padding: 5px 12px;
+  padding: 4px 12px;
 }
 .admin-form fieldset {
   display: grid;
-  gap: 17px;
+  gap: 16px;
   border: 0;
   padding: 0;
   min-width: 0;
 }
 .admin-form label {
   display: grid;
-  gap: 7px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 14px;
   color: var(--ink);
 }
 .admin-form small {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
 }
@@ -435,16 +435,16 @@
   font-weight: 700;
 }
 .admin-security p {
-  margin: 10px 0 15px;
+  margin: 12px 0 16px;
 }
 .admin-security > a {
   display: block;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 @media (max-width: 800px) {
   .admin-shell {
-    padding: 30px 16px;
+    padding: 32px 16px;
   }
   .admin-heading {
     align-items: flex-start;
@@ -460,7 +460,7 @@
   }
   .admin-panel th,
   .admin-panel td {
-    padding: 14px;
+    padding: 16px;
   }
   .admin-heading > button {
     white-space: nowrap;
@@ -475,7 +475,7 @@
     flex-direction: column;
   }
   .admin-stats article {
-    padding: 17px;
+    padding: 16px;
   }
   .admin-tabs {
     gap: 0;
@@ -493,5 +493,19 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+}
+
+/* On a folded phone the search box and the filter each take the full row, so the
+   filter is never squeezed to a sliver beside a search box that will not shrink. */
+@media (max-width: 480px) {
+  .admin-search,
+  .admin-toolbar > label,
+  .admin-toolbar > label:not(.admin-search) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .admin-toolbar select {
+    width: 100%;
   }
 }
