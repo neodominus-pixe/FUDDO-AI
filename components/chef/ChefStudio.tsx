@@ -11,13 +11,16 @@ import { ROLE_LABELS, type Role } from '@/lib/roles'
 // The chef studio: history on the left, the chat in the middle, the dish and its versions on the right.
 // Below 1024px the history becomes a drawer and the chat and the 3D view share the screen as two tabs.
 //
-// shortcut: every action works on local sample data; phases 3 to 6 replace each one with its API route.
+// shortcut: building the 3D model, approval and whole-dish edits reach the server in phases 4 to 6; until then
+// approval and the edit sliders change only what this page shows.
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PHOTO_MAX_BYTES = 12 * 1024 * 1024
 
 const now = () => new Date().toISOString()
-const uid = () => crypto.randomUUID()
+
+/** A new dish before its first message: the server creates it when that message is sent. */
+const DRAFT: Dish = { id: '', title: 'New dish', updatedAt: '', messages: [], versions: [] }
 
 export default function ChefStudio({ name, role, initialDishes }: { name: string; role: Role; initialDishes: Dish[] }) {
   const [dishes, setDishes] = useState(initialDishes)
@@ -25,30 +28,51 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
   const [versionPick, setVersionPick] = useState<Record<string, string>>({})
   const [tab, setTab] = useState<'chat' | 'model'>('chat')
   const [drawer, setDrawer] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const [openError, setOpenError] = useState<string | null>(null)
 
-  const dish = dishes.find((d) => d.id === dishId) ?? null
+  const dish = dishId === null ? DRAFT : (dishes.find((d) => d.id === dishId) ?? null)
   const latest = dish?.versions.at(-1) ?? null
   const version = dish?.versions.find((v) => v.id === versionPick[dish.id]) ?? latest
 
-  function updateDish(id: string, change: (d: Dish) => Dish) {
-    setDishes((all) => all.map((d) => (d.id === id ? change({ ...d, updatedAt: now() }) : d)))
-  }
   function updateVersion(versionId: string, change: Partial<Version>) {
-    if (!dish) return
-    updateDish(dish.id, (d) => ({ ...d, versions: d.versions.map((v) => (v.id === versionId ? { ...v, ...change } : v)) }))
+    if (!dish?.id) return
+    setDishes((all) => all.map((d) => (d.id === dish.id ? { ...d, versions: d.versions.map((v) => (v.id === versionId ? { ...v, ...change } : v)) } : d)))
   }
 
   function newDish() {
-    const fresh: Dish = { id: uid(), title: 'New dish', updatedAt: now(), messages: [], versions: [] }
-    setDishes((all) => [fresh, ...all])
-    setDishId(fresh.id)
+    setDishId(null)
+    setOpenError(null)
     setDrawer(false)
     setTab('chat')
   }
 
-  function openDish(id: string) {
+  async function openDish(id: string) {
     setDishId(id)
     setDrawer(false)
+    setOpenError(null)
+    if (dishes.find((d) => d.id === id)?.messages.length) return
+    setOpening(true)
+    const res = await fetch(`/api/chef/dishes/${id}`).catch(() => null)
+    const body = await res?.json().catch(() => null)
+    setOpening(false)
+    if (!res?.ok || !body?.dish) return setOpenError(body?.error ?? 'Could not open this dish. Check your connection and try again.')
+    setDishes((all) => all.map((d) => (d.id === id ? body.dish : d)))
+  }
+
+  /** Sends one chat message; resolves to an error to show, or null once the dish has been updated. */
+  async function send(text: string, photo: File | null): Promise<string | null> {
+    const form = new FormData()
+    form.set('text', text)
+    if (photo) form.set('photo', photo)
+    if (dishId) form.set('dishId', dishId)
+    const res = await fetch('/api/chef/chat', { method: 'POST', body: form }).catch(() => null)
+    const body = await res?.json().catch(() => null)
+    if (!res?.ok || !body?.dish) return body?.error ?? 'Could not reach the studio. Check your connection and try again.'
+    const updated: Dish = body.dish
+    setDishes((all) => [updated, ...all.filter((d) => d.id !== updated.id)])
+    setDishId(updated.id)
+    return null
   }
 
   return (
@@ -82,20 +106,19 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
       />
 
       <section className={`${tab === 'chat' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col border-rule lg:flex lg:border-r`} aria-label="Chat">
-        {dish ? (
+        {openError ? (
+          <p role="alert" className="m-auto max-w-sm p-8 text-center text-sm text-danger">
+            {openError}
+          </p>
+        ) : opening ? (
+          <p role="status" className="m-auto p-8 text-sm text-muted">
+            Opening the dish…
+          </p>
+        ) : dish ? (
           <Chat
+            key={dish.id || 'draft'}
             dish={dish}
-            onSend={(message) => {
-              updateDish(dish.id, (d) => ({
-                ...d,
-                title: d.messages.length === 0 && message.text ? message.text.slice(0, 60) : d.title,
-                messages: [...d.messages, message],
-              }))
-            }}
-            onReply={(text) =>
-              updateDish(dish.id, (d) => ({ ...d, messages: [...d.messages, { id: uid(), sender: 'assistant', text, createdAt: now() }] }))
-            }
-            onBuild={(v) => updateVersion(v.id, { status: 'generating', error: null })}
+            onSend={send}
             onShowModel={(v) => {
               setVersionPick((p) => ({ ...p, [dish.id]: v.id }))
               setTab('model')
@@ -113,7 +136,6 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
             version={version}
             onPick={(v) => setVersionPick((p) => ({ ...p, [dish.id]: v.id }))}
             onApprove={(v) => updateVersion(v.id, { approvedAt: v.approvedAt ? null : now() })}
-            onBuild={(v) => updateVersion(v.id, { status: 'generating', error: null })}
             onTransform={(v, transform) => updateVersion(v.id, { transform })}
           />
         ) : (
@@ -231,14 +253,10 @@ function Empty({ onNew }: { onNew: () => void }) {
 function Chat({
   dish,
   onSend,
-  onReply,
-  onBuild,
   onShowModel,
 }: {
   dish: Dish
-  onSend: (message: Message) => void
-  onReply: (text: string) => void
-  onBuild: (version: Version) => void
+  onSend: (text: string, photo: File | null) => Promise<string | null>
   onShowModel: (version: Version) => void
 }) {
   const [text, setText] = useState('')
@@ -268,19 +286,18 @@ function Chat({
     setPhoto({ file, url: URL.createObjectURL(file) })
   }
 
-  function send(e: FormEvent) {
+  async function send(e: FormEvent) {
     e.preventDefault()
     const words = text.trim()
     if ((!words && !photo) || busy) return
-    onSend({ id: uid(), sender: 'chef', text: words, photo: photo?.url ?? null, createdAt: now() })
-    setText('')
-    setPhoto(null)
     setBusy(true)
-    // shortcut: a canned reply stands in for the OpenAI route until phase 3.
-    setTimeout(() => {
-      onReply('Sample mode: dish images are generated from phase 3 onward.')
-      setBusy(false)
-    }, 700)
+    setError(null)
+    const failed = await onSend(words, photo?.file ?? null)
+    setBusy(false)
+    // On failure the words and the photo stay, so the chef can send them again.
+    if (failed) return setError(failed)
+    setText('')
+    dropPhoto()
   }
 
   return (
@@ -302,13 +319,13 @@ function Chat({
           ) : (
             <div key={m.id} className="space-y-3 text-sm">
               <p>{m.text}</p>
-              {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onBuild={onBuild} onShowModel={onShowModel} onChange={() => input.current?.focus()} /> : null}
+              {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onShowModel={onShowModel} onChange={() => input.current?.focus()} /> : null}
             </div>
           ),
         )}
         {busy ? (
           <p className="text-sm text-muted" role="status">
-            Working on it…
+            Working on it. A new dish image takes up to a minute.
           </p>
         ) : null}
         <div ref={end} />
@@ -365,7 +382,8 @@ function ImageCard({
   onChange,
 }: {
   version: Version | undefined
-  onBuild: (v: Version) => void
+  /** Missing until 3D builds reach the server (phase 4). */
+  onBuild?: (v: Version) => void
   onShowModel: (v: Version) => void
   onChange: () => void
 }) {
@@ -380,7 +398,7 @@ function ImageCard({
         <>
           <p className="text-xs text-muted">Check the image before spending 3D credits.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => onBuild(version)} className="btn btn-primary btn-sm">
+            <button type="button" onClick={() => onBuild?.(version)} disabled={!onBuild} title={onBuild ? undefined : 'Building 3D models arrives in phase 4'} className="btn btn-primary btn-sm">
               Build 3D model
             </button>
             <button type="button" onClick={onChange} className="btn btn-secondary btn-sm">
@@ -397,7 +415,7 @@ function ImageCard({
           <p className="text-xs text-danger" role="alert">
             {version.error ?? 'The 3D model could not be built.'}
           </p>
-          <button type="button" onClick={() => onBuild(version)} className="btn btn-secondary btn-sm">
+          <button type="button" onClick={() => onBuild?.(version)} disabled={!onBuild} title={onBuild ? undefined : 'Building 3D models arrives in phase 4'} className="btn btn-secondary btn-sm">
             Try again
           </button>
         </div>
@@ -422,7 +440,8 @@ function DishPanel({
   version: Version
   onPick: (v: Version) => void
   onApprove: (v: Version) => void
-  onBuild: (v: Version) => void
+  /** Missing until 3D builds reach the server (phase 4). */
+  onBuild?: (v: Version) => void
   onTransform: (v: Version, t: Transform) => void
 }) {
   const t = { ...DEFAULT_TRANSFORM, ...version.transform }
@@ -473,7 +492,7 @@ function DishPanel({
             {version.status === 'image_ready' ? (
               <>
                 <p>Approve the image to build the 3D model.</p>
-                <button type="button" onClick={() => onBuild(version)} className="btn btn-primary btn-sm">
+                <button type="button" onClick={() => onBuild?.(version)} disabled={!onBuild} title={onBuild ? undefined : 'Building 3D models arrives in phase 4'} className="btn btn-primary btn-sm">
                   Build 3D model
                 </button>
               </>
@@ -484,7 +503,7 @@ function DishPanel({
                 <p role="alert" className="text-red-300">
                   {version.error ?? 'The 3D model could not be built.'}
                 </p>
-                <button type="button" onClick={() => onBuild(version)} className="btn btn-secondary btn-sm">
+                <button type="button" onClick={() => onBuild?.(version)} disabled={!onBuild} title={onBuild ? undefined : 'Building 3D models arrives in phase 4'} className="btn btn-secondary btn-sm">
                   Try again
                 </button>
               </>

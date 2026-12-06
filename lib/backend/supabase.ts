@@ -72,7 +72,7 @@ async function rememberChoice(remember: boolean) {
   })
 }
 
-async function userClient(): Promise<SupabaseClient> {
+export async function userClient(): Promise<SupabaseClient> {
   const c = config()
   const jar = await cookies()
   const remember = jar.get(REMEMBER_COOKIE)?.value === '1'
@@ -107,7 +107,7 @@ function serviceClient(): SupabaseClient | null {
   return service
 }
 
-function requireService(): SupabaseClient {
+export function requireService(): SupabaseClient {
   const s = serviceClient()
   if (!s) throw new BackendError('This needs SUPABASE_SERVICE_ROLE_KEY to be set on the server.', 503, 'no_service_key')
   return s

@@ -1,0 +1,71 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Dish, Message, Version } from './types'
+
+// Reading dishes for the studio. Every query runs as the signed-in chef, so Row Level Security decides what comes
+// back; files come back as short-lived signed links because the buckets are private.
+
+const LINK_SECONDS = 60 * 60
+
+type DishRow = { id: string; title: string; updated_at: string }
+type MessageRow = { id: string; sender: 'chef' | 'assistant'; text: string; photo_path: string | null; version_id: string | null; created_at: string }
+type VersionRow = {
+  id: string; number: number; parent_id: string | null; prompt: string; status: Version['status']
+  image_path: string | null; model_path: string | null; error: string | null; transform: Version['transform']; approved_at: string | null
+}
+
+export async function listDishes(sb: SupabaseClient): Promise<Dish[]> {
+  const { data, error } = await sb.from('dishes').select('id, title, updated_at').order('updated_at', { ascending: false }).limit(200)
+  if (error) throw error
+  return (data as DishRow[]).map((d) => ({ id: d.id, title: d.title, updatedAt: d.updated_at, messages: [], versions: [] }))
+}
+
+/** One dish with its whole chat and every version, or null when the chef cannot see it. */
+export async function getDish(sb: SupabaseClient, id: string): Promise<Dish | null> {
+  const [dish, messages, versions] = await Promise.all([
+    sb.from('dishes').select('id, title, updated_at').eq('id', id).maybeSingle(),
+    sb.from('messages').select('id, sender, text, photo_path, version_id, created_at').eq('dish_id', id).order('created_at'),
+    sb.from('versions').select('id, number, parent_id, prompt, status, image_path, model_path, error, transform, approved_at').eq('dish_id', id).order('number'),
+  ])
+  for (const r of [dish, messages, versions]) if (r.error) throw r.error
+  if (!dish.data) return null
+
+  const m = messages.data as MessageRow[]
+  const v = versions.data as VersionRow[]
+  const [photos, images, models] = await Promise.all([
+    links(sb, 'photos', m.map((x) => x.photo_path)),
+    links(sb, 'images', v.map((x) => x.image_path)),
+    links(sb, 'models', v.map((x) => x.model_path)),
+  ])
+
+  const d = dish.data as DishRow
+  return {
+    id: d.id,
+    title: d.title,
+    updatedAt: d.updated_at,
+    messages: m.map(
+      (x): Message => ({ id: x.id, sender: x.sender, text: x.text, photo: x.photo_path ? photos[x.photo_path] ?? null : null, versionId: x.version_id, createdAt: x.created_at }),
+    ),
+    versions: v.map(
+      (x): Version => ({
+        id: x.id,
+        number: x.number,
+        parentId: x.parent_id,
+        prompt: x.prompt,
+        status: x.status,
+        image: x.image_path ? images[x.image_path] ?? null : null,
+        model: x.model_path ? models[x.model_path] ?? null : null,
+        error: x.error,
+        transform: x.transform ?? {},
+        approvedAt: x.approved_at,
+      }),
+    ),
+  }
+}
+
+async function links(sb: SupabaseClient, bucket: string, paths: Array<string | null>): Promise<Record<string, string>> {
+  const wanted = [...new Set(paths.filter((p): p is string => Boolean(p)))]
+  if (wanted.length === 0) return {}
+  const { data, error } = await sb.storage.from(bucket).createSignedUrls(wanted, LINK_SECONDS)
+  if (error) throw error
+  return Object.fromEntries(data.flatMap((l) => (l.signedUrl && l.path ? [[l.path, l.signedUrl] as const] : [])))
+}

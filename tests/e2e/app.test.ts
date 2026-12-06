@@ -715,3 +715,64 @@ suite('chef studio page', () => {
     assert.equal(new URL(away.headers.get('location') ?? '', BASE).pathname, '/')
   })
 })
+
+suite('chef studio chat', () => {
+  const say = (s: Session, text: string, extra: { dishId?: string; photo?: Blob } = {}) => {
+    const form = new FormData()
+    form.set('text', text)
+    if (extra.dishId) form.set('dishId', extra.dishId)
+    if (extra.photo) form.set('photo', extra.photo, 'photo.png')
+    return s.request('/api/chef/chat', { method: 'POST', body: form })
+  }
+
+  it('turns a dish into an image, and "add more cheese" into a second version ready for approval', async () => {
+    const { s } = await signUp('Burger Chef')
+    const first = await say(s, 'A beef burger with cheddar and lettuce')
+    assert.equal(first.status, 200, first.text)
+    const dish = first.data.dish
+    assert.equal(dish.title, 'A beef burger with cheddar and lettuce')
+    assert.equal(dish.versions.length, 1)
+    assert.equal(dish.versions[0].status, 'image_ready')
+    assert.equal((await fetch(dish.versions[0].image)).status, 200, 'the image is readable through its signed link')
+    assert.equal(dish.messages.at(-1).sender, 'assistant')
+    assert.equal(dish.messages.at(-1).versionId, dish.versions[0].id)
+
+    const more = await say(s, 'Add more cheese', { dishId: dish.id })
+    assert.equal(more.status, 200, more.text)
+    const v2 = more.data.dish.versions[1]
+    assert.equal(more.data.dish.id, dish.id, 'a change stays on the same dish')
+    assert.deepEqual([v2.number, v2.parentId, v2.status, v2.prompt], [2, dish.versions[0].id, 'image_ready', 'Add more cheese'])
+    assert.equal(more.data.dish.messages.at(-1).versionId, v2.id)
+
+    const asked = await say(s, 'Which wine goes with it?', { dishId: dish.id })
+    assert.equal(asked.data.dish.versions.length, 2, 'a question makes no image')
+
+    const listed = await s.get('/api/chef/dishes')
+    assert.ok(listed.data.dishes.some((d: { id: string }) => d.id === dish.id))
+  })
+
+  it('keeps a photo with the message, and refuses anything that is not a photo', async () => {
+    const { s } = await signUp('Photo Chef')
+    const withPhoto = await say(s, '', { photo: new Blob([PNG], { type: 'image/png' }) })
+    assert.equal(withPhoto.status, 200, withPhoto.text)
+    assert.equal(withPhoto.data.dish.title, 'Dish from a photo')
+    assert.equal((await fetch(withPhoto.data.dish.messages[0].photo)).status, 200)
+
+    const fake = await say(s, 'this', { photo: new Blob(['<script>alert(1)</script>'], { type: 'image/png' }) })
+    assert.equal(fake.status, 415)
+    assert.equal((await say(s, '')).status, 400, 'an empty message')
+  })
+
+  it('is for signed-in chefs, and each chef sees only their own dishes', async () => {
+    assert.equal((await say(new Session(), 'A burger')).status, 401)
+    const { s: consultant, id } = await signUp('Chat Consultant')
+    await service().from('profiles').update({ role: 'consultant' }).eq('id', id)
+    assert.equal((await say(consultant, 'A burger')).status, 403)
+
+    const { s: a } = await signUp('Chef A')
+    const { s: b } = await signUp('Chef B')
+    const dish = (await say(a, 'A tart')).data.dish
+    assert.equal((await b.get(`/api/chef/dishes/${dish.id}`)).status, 404)
+    assert.equal((await say(b, 'Add cream', { dishId: dish.id })).status, 404, 'nor write into it')
+  })
+})
