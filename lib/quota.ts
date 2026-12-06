@@ -6,7 +6,7 @@ import type { RenderOptions } from './render'
 // Requests per chef per minute on the routes that build a plate on the server. Every committed edit in the studio sends
 // a model and a render, so these sit far above a chef working quickly (and match the 300 a review link already allows);
 // they are here so that one account in a loop cannot slow the server down for everyone else.
-const PER_MINUTE = { model: 300, render: 300, card: 30, chat: 20 } as const
+const PER_MINUTE = { model: 300, render: 300, card: 30, chat: 20, build: 10, poll: 120 } as const
 
 export async function enforceRate(userId: string, action: keyof typeof PER_MINUTE) {
   const limited = await backend.limiter.hit(`${action}:${userId}`, PER_MINUTE[action], 60_000)

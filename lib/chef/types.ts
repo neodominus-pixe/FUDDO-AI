@@ -36,6 +36,8 @@ export type Version = {
   error: string | null
   transform: Transform
   approvedAt: string | null
+  /** What Tripo charged for the 3D model, in USD, once it is built. */
+  modelCostUsd?: number | null
 }
 
 export type Dish = {

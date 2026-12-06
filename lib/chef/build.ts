@@ -1,0 +1,76 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { checkModel, downloadModel, startModel, TripoError } from './tripo'
+
+// Turning an approved dish image into a stored 3D model. Every write is the server's (service key) and is
+// conditional on the version's current status, so a double click or two polls at once cannot start a second
+// paid task or overwrite a finished model.
+
+export type VersionRow = { id: string; dish_id: string; number: number; status: string; image_path: string | null; tripo_task_id: string | null }
+
+const GLB_MAGIC = [0x67, 0x6c, 0x54, 0x46] // "glTF"
+
+/** Starts the Tripo task for an image that is waiting (or failed). Resolves to false when it was already started. */
+export async function startBuild(svc: SupabaseClient, v: VersionRow): Promise<boolean> {
+  const claim = await svc
+    .from('versions')
+    .update({ status: 'generating', error: null, tripo_task_id: null })
+    .eq('id', v.id)
+    .in('status', ['image_ready', 'failed'])
+    .not('image_path', 'is', null)
+    .select('id')
+  if (claim.error) throw claim.error
+  if (claim.data.length === 0) return false
+
+  try {
+    const link = await svc.storage.from('images').createSignedUrl(v.image_path as string, 15 * 60)
+    if (link.error) throw link.error
+    const task = await startModel(link.data.signedUrl)
+    await svc.from('versions').update({ tripo_task_id: task }).eq('id', v.id).eq('status', 'generating')
+  } catch (error) {
+    await fail(svc, v.id, error instanceof TripoError ? error.message : 'The 3D service could not be reached. Try again.')
+    if (!(error instanceof TripoError)) console.error('[fuddo] tripo start failed:', error)
+  }
+  return true
+}
+
+/** Moves a building version along: still running (with progress), failed, or downloaded and stored as ready. */
+export async function advanceBuild(svc: SupabaseClient, chefId: string, v: VersionRow): Promise<number | null> {
+  // shortcut: a version left "generating" with no task (the server died between claiming and starting) stays
+  // stuck until the chef retries; add a timeout if that is ever seen.
+  if (v.status !== 'generating' || !v.tripo_task_id) return null
+  let state
+  try {
+    state = await checkModel(v.tripo_task_id)
+  } catch (error) {
+    // A failed status check is not a failed build: keep waiting and ask again on the next poll.
+    console.error('[fuddo] tripo status check failed:', error)
+    return null
+  }
+  if (state.status === 'running') return state.progress
+  if (state.status === 'failed') {
+    await fail(svc, v.id, state.error)
+    return null
+  }
+
+  try {
+    const bytes = await downloadModel(state.modelUrl)
+    if (!GLB_MAGIC.every((b, i) => bytes[i] === b)) throw new TripoError('Tripo returned something that is not a 3D model.')
+    const path = `${chefId}/${v.dish_id}/v${v.number}-${crypto.randomUUID()}.glb`
+    const up = await svc.storage.from('models').upload(path, bytes, { contentType: 'model/gltf-binary' })
+    if (up.error) throw up.error
+    // shortcut: two polls finishing at the same moment both upload; only the first one's file is kept in the row.
+    await svc
+      .from('versions')
+      .update({ status: 'ready', model_path: path, model_cost_usd: state.costUsd, error: null })
+      .eq('id', v.id)
+      .eq('status', 'generating')
+  } catch (error) {
+    // Tripo keeps the model for 7 days, so the next poll simply tries the download again.
+    console.error('[fuddo] storing the tripo model failed:', error)
+  }
+  return 100
+}
+
+async function fail(svc: SupabaseClient, id: string, error: string) {
+  await svc.from('versions').update({ status: 'failed', error: error.slice(0, 500) }).eq('id', id).eq('status', 'generating')
+}

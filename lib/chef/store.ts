@@ -11,6 +11,7 @@ type MessageRow = { id: string; sender: 'chef' | 'assistant'; text: string; phot
 type VersionRow = {
   id: string; number: number; parent_id: string | null; prompt: string; status: Version['status']
   image_path: string | null; model_path: string | null; error: string | null; transform: Version['transform']; approved_at: string | null
+  model_cost_usd: number | string | null
 }
 
 export async function listDishes(sb: SupabaseClient): Promise<Dish[]> {
@@ -24,7 +25,7 @@ export async function getDish(sb: SupabaseClient, id: string): Promise<Dish | nu
   const [dish, messages, versions] = await Promise.all([
     sb.from('dishes').select('id, title, updated_at').eq('id', id).maybeSingle(),
     sb.from('messages').select('id, sender, text, photo_path, version_id, created_at').eq('dish_id', id).order('created_at'),
-    sb.from('versions').select('id, number, parent_id, prompt, status, image_path, model_path, error, transform, approved_at').eq('dish_id', id).order('number'),
+    sb.from('versions').select('id, number, parent_id, prompt, status, image_path, model_path, error, transform, approved_at, model_cost_usd').eq('dish_id', id).order('number'),
   ])
   for (const r of [dish, messages, versions]) if (r.error) throw r.error
   if (!dish.data) return null
@@ -57,6 +58,7 @@ export async function getDish(sb: SupabaseClient, id: string): Promise<Dish | nu
         error: x.error,
         transform: x.transform ?? {},
         approvedAt: x.approved_at,
+        modelCostUsd: x.model_cost_usd === null ? null : Number(x.model_cost_usd),
       }),
     ),
   }

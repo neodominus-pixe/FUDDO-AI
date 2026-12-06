@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { decideLocally, IMAGE_RULES, imagePrompt, parseDecision } from '../../lib/chef/ai'
+import { readTask } from '../../lib/chef/tripo'
 import { groupByDay } from '../../lib/chef/types'
 
 describe('chef studio history', () => {
@@ -68,5 +69,27 @@ describe('chef studio decisions', () => {
       assert.match(IMAGE_RULES, /three-quarter angle/)
     }
     assert.match(imagePrompt({ action: 'change', imagePrompt: 'more cheese' }, true), /^Edit this dish: more cheese\. Keep everything else/)
+  })
+})
+
+describe('chef studio 3D builds', () => {
+  it('reads a finished Tripo task: the model link and its cost', () => {
+    assert.deepEqual(readTask({ code: 0, data: { status: 'success', progress: 100, output: { model_url: 'https://cdn/x.glb' }, cost_amount: '0.30' } }), {
+      status: 'success',
+      modelUrl: 'https://cdn/x.glb',
+      costUsd: 0.3,
+    })
+  })
+
+  it('keeps waiting on queued, running and statuses Tripo has not documented', () => {
+    assert.deepEqual(readTask({ data: { status: 'queued', progress: 0 } }), { status: 'running', progress: 0 })
+    assert.deepEqual(readTask({ data: { status: 'running', progress: 140 } }), { status: 'running', progress: 100 })
+    assert.equal(readTask({ data: { status: 'unknown' } }).status, 'running')
+  })
+
+  it('reports a failure, a cancellation, and a model Tripo no longer keeps', () => {
+    assert.deepEqual(readTask({ data: { status: 'failed', error_message: 'Image too dark' } }), { status: 'failed', error: 'Image too dark' })
+    assert.equal(readTask({ data: { status: 'cancelled' } }).status, 'failed')
+    assert.match((readTask({ data: { status: 'success', files_expired: true } }) as { error: string }).error, /7 days/)
   })
 })

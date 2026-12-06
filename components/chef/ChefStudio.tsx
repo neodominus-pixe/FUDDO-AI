@@ -60,6 +60,40 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
     setDishes((all) => all.map((d) => (d.id === id ? body.dish : d)))
   }
 
+  const replaceDish = (d: Dish) => setDishes((all) => all.map((x) => (x.id === d.id ? d : x)))
+
+  // "Build 3D model": the server starts the Tripo task (once, however often it is clicked) and the poll below follows it.
+  const [buildError, setBuildError] = useState<string | null>(null)
+  async function build(v: Version) {
+    setBuildError(null)
+    const res = await fetch(`/api/chef/versions/${v.id}/build`, { method: 'POST' }).catch(() => null)
+    const body = await res?.json().catch(() => null)
+    if (!res?.ok || !body?.dish) return setBuildError(body?.error ?? 'Could not start the 3D build. Try again.')
+    replaceDish(body.dish)
+  }
+
+  // While any version of the open dish is building, ask every few seconds how it is going. This also resumes after a
+  // page refresh, because the version is still "generating" in the database.
+  const [progress, setProgress] = useState<Record<string, number>>({})
+  const building = dish?.versions.find((v) => v.status === 'generating')?.id ?? null
+  useEffect(() => {
+    if (!building) return
+    let stopped = false
+    const tick = async () => {
+      const res = await fetch(`/api/chef/versions/${building}`).catch(() => null)
+      const body = await res?.json().catch(() => null)
+      if (stopped || !res?.ok || !body?.dish) return
+      if (typeof body.progress === 'number') setProgress((p) => ({ ...p, [building]: body.progress }))
+      setDishes((all) => all.map((x) => (x.id === body.dish.id ? body.dish : x)))
+    }
+    const timer = setInterval(tick, 3000)
+    void tick()
+    return () => {
+      stopped = true
+      clearInterval(timer)
+    }
+  }, [building])
+
   /** Sends one chat message; resolves to an error to show, or null once the dish has been updated. */
   async function send(text: string, photo: File | null): Promise<string | null> {
     const form = new FormData()
@@ -119,6 +153,8 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
             key={dish.id || 'draft'}
             dish={dish}
             onSend={send}
+            onBuild={build}
+            progress={progress}
             onShowModel={(v) => {
               setVersionPick((p) => ({ ...p, [dish.id]: v.id }))
               setTab('model')
@@ -137,6 +173,9 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
             onPick={(v) => setVersionPick((p) => ({ ...p, [dish.id]: v.id }))}
             onApprove={(v) => updateVersion(v.id, { approvedAt: v.approvedAt ? null : now() })}
             onTransform={(v, transform) => updateVersion(v.id, { transform })}
+            onBuild={build}
+            progress={progress[version.id]}
+            buildError={buildError}
           />
         ) : (
           <p className="m-auto max-w-xs p-8 text-center text-sm text-muted">
@@ -253,10 +292,14 @@ function Empty({ onNew }: { onNew: () => void }) {
 function Chat({
   dish,
   onSend,
+  onBuild,
+  progress,
   onShowModel,
 }: {
   dish: Dish
   onSend: (text: string, photo: File | null) => Promise<string | null>
+  onBuild: (version: Version) => void
+  progress: Record<string, number>
   onShowModel: (version: Version) => void
 }) {
   const [text, setText] = useState('')
@@ -319,7 +362,7 @@ function Chat({
           ) : (
             <div key={m.id} className="space-y-3 text-sm">
               <p>{m.text}</p>
-              {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onShowModel={onShowModel} onChange={() => input.current?.focus()} /> : null}
+              {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onBuild={onBuild} progress={progress} onShowModel={onShowModel} onChange={() => input.current?.focus()} /> : null}
             </div>
           ),
         )}
@@ -378,12 +421,13 @@ function Chat({
 function ImageCard({
   version,
   onBuild,
+  progress,
   onShowModel,
   onChange,
 }: {
   version: Version | undefined
-  /** Missing until 3D builds reach the server (phase 4). */
   onBuild?: (v: Version) => void
+  progress: Record<string, number>
   onShowModel: (v: Version) => void
   onChange: () => void
 }) {
@@ -408,7 +452,7 @@ function ImageCard({
         </>
       ) : version.status === 'generating' ? (
         <p className="text-xs text-muted" role="status">
-          Building the 3D model. This takes about a minute.
+          {buildingText(progress[version.id])}
         </p>
       ) : version.status === 'failed' ? (
         <div className="space-y-2">
@@ -435,14 +479,17 @@ function DishPanel({
   onApprove,
   onBuild,
   onTransform,
+  progress,
+  buildError,
 }: {
   versions: Version[]
   version: Version
   onPick: (v: Version) => void
   onApprove: (v: Version) => void
-  /** Missing until 3D builds reach the server (phase 4). */
   onBuild?: (v: Version) => void
   onTransform: (v: Version, t: Transform) => void
+  progress?: number
+  buildError?: string | null
 }) {
   const t = { ...DEFAULT_TRANSFORM, ...version.transform }
   const set = (change: Transform) => onTransform(version, { ...version.transform, ...change })
@@ -497,7 +544,7 @@ function DishPanel({
                 </button>
               </>
             ) : version.status === 'generating' ? (
-              <p role="status">Building the 3D model. This takes about a minute.</p>
+              <p role="status">{buildingText(progress)}</p>
             ) : (
               <>
                 <p role="alert" className="text-red-300">
@@ -512,6 +559,14 @@ function DishPanel({
         )}
       </div>
 
+      {buildError ? (
+        <p role="alert" className="text-sm text-danger">
+          {buildError}
+        </p>
+      ) : null}
+      {version.status === 'ready' && version.modelCostUsd != null ? (
+        <p className="text-xs text-muted">3D model cost: ${version.modelCostUsd.toFixed(2)}</p>
+      ) : null}
       <fieldset className="grid gap-4 rounded-xl border border-rule bg-raised p-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3" disabled={version.status !== 'ready'}>
         <legend className="sr-only">Whole-dish edits</legend>
         <Slider label="Size" value={t.scale} min={0.5} max={1.5} step={0.05} show={(v) => `${Math.round(v * 100)}%`} onChange={(scale) => set({ scale })} />
@@ -524,6 +579,9 @@ function DishPanel({
     </div>
   )
 }
+
+const buildingText = (progress?: number) =>
+  progress ? `Building the 3D model: ${progress}%. This takes about a minute.` : 'Building the 3D model. This takes about a minute.'
 
 function Slider({
   label,

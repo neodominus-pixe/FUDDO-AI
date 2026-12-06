@@ -776,3 +776,42 @@ suite('chef studio chat', () => {
     assert.equal((await say(b, 'Add cream', { dishId: dish.id })).status, 404, 'nor write into it')
   })
 })
+
+suite('chef studio 3D builds', () => {
+  it('builds a model from an approved image once, however often it is clicked, and stores it', async () => {
+    const { s } = await signUp('Build Chef')
+    const form = new FormData()
+    form.set('text', 'A beef burger')
+    const dish = (await s.request('/api/chef/chat', { method: 'POST', body: form })).data.dish
+    const v = dish.versions[0]
+
+    const clicks = await Promise.all([s.post(`/api/chef/versions/${v.id}/build`, {}), s.post(`/api/chef/versions/${v.id}/build`, {})])
+    assert.deepEqual(clicks.map((c) => c.status), [200, 200])
+    const { data: row } = await service().from('versions').select('status, tripo_task_id').eq('id', v.id).single()
+    assert.equal(row?.status, 'generating')
+    assert.ok(row?.tripo_task_id, 'one task was started')
+
+    let polled = await s.get(`/api/chef/versions/${v.id}`)
+    for (let i = 0; i < 10 && polled.data.dish.versions[0].status === 'generating'; i++) polled = await s.get(`/api/chef/versions/${v.id}`)
+    const built = polled.data.dish.versions[0]
+    assert.equal(built.status, 'ready')
+    assert.equal(built.modelCostUsd, 0)
+    const glb = await fetch(built.model)
+    assert.equal(glb.status, 200)
+    assert.equal(Buffer.from(await glb.arrayBuffer()).subarray(0, 4).toString(), 'glTF', 'the stored file is a real GLB')
+
+    const again = await s.post(`/api/chef/versions/${v.id}/build`, {})
+    assert.equal(again.data.dish.versions[0].status, 'ready', 'a finished model is not rebuilt')
+  })
+
+  it('lets only the chef who owns the dish build or follow it', async () => {
+    const { s: owner } = await signUp('Owner Chef')
+    const form = new FormData()
+    form.set('text', 'A tart')
+    const v = (await owner.request('/api/chef/chat', { method: 'POST', body: form })).data.dish.versions[0]
+    const { s: other } = await signUp('Other Chef')
+    assert.equal((await other.post(`/api/chef/versions/${v.id}/build`, {})).status, 404)
+    assert.equal((await other.get(`/api/chef/versions/${v.id}`)).status, 404)
+    assert.equal((await new Session().post(`/api/chef/versions/${v.id}/build`, {})).status, 401)
+  })
+})
