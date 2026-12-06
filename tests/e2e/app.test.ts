@@ -696,3 +696,22 @@ suite('response hardening', () => {
     assert.ok(!/at .*\.ts|node_modules/.test(res.text))
   })
 })
+
+suite('chef studio page', () => {
+  it('sends visitors to sign in, consultants away, and opens for chefs', async () => {
+    const visitor = await new Session().get('/chef')
+    assert.equal(visitor.status, 307)
+    assert.match(visitor.headers.get('location') ?? '', /\/auth\?next=\/chef$/)
+
+    const { s: chef } = await signUp('Studio Chef')
+    const page = await chef.get('/chef')
+    assert.equal(page.status, 200)
+    assert.match(page.text, /New dish/)
+
+    const { s: consultant, id } = await signUp('Studio Consultant')
+    assert.equal((await service().from('profiles').update({ role: 'consultant' }).eq('id', id)).error, null)
+    const away = await consultant.get('/chef')
+    assert.equal(away.status, 307)
+    assert.equal(new URL(away.headers.get('location') ?? '', BASE).pathname, '/')
+  })
+})

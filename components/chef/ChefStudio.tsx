@@ -1,0 +1,535 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import ThemeToggle from '@/components/ThemeToggle'
+import ModelViewer from '@/components/ModelViewer'
+import { DEFAULT_TRANSFORM, groupByDay, type Dish, type Message, type Transform, type Version } from '@/lib/chef/types'
+import { ROLE_LABELS, type Role } from '@/lib/roles'
+
+// The chef studio: history on the left, the chat in the middle, the dish and its versions on the right.
+// Below 1024px the history becomes a drawer and the chat and the 3D view share the screen as two tabs.
+//
+// shortcut: every action works on local sample data; phases 3 to 6 replace each one with its API route.
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const PHOTO_MAX_BYTES = 12 * 1024 * 1024
+
+const now = () => new Date().toISOString()
+const uid = () => crypto.randomUUID()
+
+export default function ChefStudio({ name, role, initialDishes }: { name: string; role: Role; initialDishes: Dish[] }) {
+  const [dishes, setDishes] = useState(initialDishes)
+  const [dishId, setDishId] = useState<string | null>(initialDishes[0]?.id ?? null)
+  const [versionPick, setVersionPick] = useState<Record<string, string>>({})
+  const [tab, setTab] = useState<'chat' | 'model'>('chat')
+  const [drawer, setDrawer] = useState(false)
+
+  const dish = dishes.find((d) => d.id === dishId) ?? null
+  const latest = dish?.versions.at(-1) ?? null
+  const version = dish?.versions.find((v) => v.id === versionPick[dish.id]) ?? latest
+
+  function updateDish(id: string, change: (d: Dish) => Dish) {
+    setDishes((all) => all.map((d) => (d.id === id ? change({ ...d, updatedAt: now() }) : d)))
+  }
+  function updateVersion(versionId: string, change: Partial<Version>) {
+    if (!dish) return
+    updateDish(dish.id, (d) => ({ ...d, versions: d.versions.map((v) => (v.id === versionId ? { ...v, ...change } : v)) }))
+  }
+
+  function newDish() {
+    const fresh: Dish = { id: uid(), title: 'New dish', updatedAt: now(), messages: [], versions: [] }
+    setDishes((all) => [fresh, ...all])
+    setDishId(fresh.id)
+    setDrawer(false)
+    setTab('chat')
+  }
+
+  function openDish(id: string) {
+    setDishId(id)
+    setDrawer(false)
+  }
+
+  return (
+    <div className="flex h-dvh flex-col bg-paper text-ink lg:grid lg:grid-cols-[248px_minmax(0,1fr)_minmax(0,1.1fr)]">
+      {/* Phone and tablet: a bar with the drawer button, the dish name and the two tabs. */}
+      <header className="flex items-center gap-2 border-b border-rule px-3 py-2 lg:hidden">
+        <button type="button" onClick={() => setDrawer(true)} className="btn btn-secondary btn-sm" aria-label="Open dishes" aria-expanded={drawer}>
+          Dishes
+        </button>
+        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{dish?.title ?? 'No dish yet'}</h1>
+        <div className="segmented shrink-0" role="tablist" aria-label="Show">
+          <button type="button" role="tab" aria-selected={tab === 'chat'} data-active={tab === 'chat'} onClick={() => setTab('chat')}>
+            Chat
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'model'} data-active={tab === 'model'} onClick={() => setTab('model')}>
+            3D
+          </button>
+        </div>
+      </header>
+
+      {drawer ? <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setDrawer(false)} aria-hidden="true" /> : null}
+      <History
+        name={name}
+        role={role}
+        dishes={dishes}
+        current={dishId}
+        open={drawer}
+        onClose={() => setDrawer(false)}
+        onNew={newDish}
+        onOpen={openDish}
+      />
+
+      <section className={`${tab === 'chat' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col border-rule lg:flex lg:border-r`} aria-label="Chat">
+        {dish ? (
+          <Chat
+            dish={dish}
+            onSend={(message) => {
+              updateDish(dish.id, (d) => ({
+                ...d,
+                title: d.messages.length === 0 && message.text ? message.text.slice(0, 60) : d.title,
+                messages: [...d.messages, message],
+              }))
+            }}
+            onReply={(text) =>
+              updateDish(dish.id, (d) => ({ ...d, messages: [...d.messages, { id: uid(), sender: 'assistant', text, createdAt: now() }] }))
+            }
+            onBuild={(v) => updateVersion(v.id, { status: 'generating', error: null })}
+            onShowModel={(v) => {
+              setVersionPick((p) => ({ ...p, [dish.id]: v.id }))
+              setTab('model')
+            }}
+          />
+        ) : (
+          <Empty onNew={newDish} />
+        )}
+      </section>
+
+      <section className={`${tab === 'model' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col overflow-y-auto bg-sunken lg:flex`} aria-label="Dish">
+        {dish && version ? (
+          <DishPanel
+            versions={dish.versions}
+            version={version}
+            onPick={(v) => setVersionPick((p) => ({ ...p, [dish.id]: v.id }))}
+            onApprove={(v) => updateVersion(v.id, { approvedAt: v.approvedAt ? null : now() })}
+            onBuild={(v) => updateVersion(v.id, { status: 'generating', error: null })}
+            onTransform={(v, transform) => updateVersion(v.id, { transform })}
+          />
+        ) : (
+          <p className="m-auto max-w-xs p-8 text-center text-sm text-muted">
+            The dish appears here once you describe it in the chat.
+          </p>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function History({
+  name,
+  role,
+  dishes,
+  current,
+  open,
+  onClose,
+  onNew,
+  onOpen,
+}: {
+  name: string
+  role: Role
+  dishes: Dish[]
+  current: string | null
+  open: boolean
+  onClose: () => void
+  onNew: () => void
+  onOpen: (id: string) => void
+}) {
+  const router = useRouter()
+  const [signingOut, setSigningOut] = useState(false)
+  const groups = useMemo(() => groupByDay(dishes), [dishes])
+
+  async function signOut() {
+    setSigningOut(true)
+    const res = await fetch('/api/auth/signout', { method: 'POST' }).catch(() => null)
+    if (!res?.ok) return setSigningOut(false)
+    router.push('/auth')
+    router.refresh()
+  }
+
+  return (
+    <aside
+      className={`${open ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col gap-4 bg-neutral-950 p-4 text-neutral-100 lg:static lg:z-auto lg:flex lg:w-auto`}
+      aria-label="Dishes"
+    >
+      <div className="flex items-center justify-between">
+        <Link href="/" className="text-lg font-extrabold tracking-tight">
+          FUDDO <span className="text-brand">AI</span>
+        </Link>
+        <button type="button" onClick={onClose} className="btn btn-ghost btn-sm text-neutral-300 lg:hidden" aria-label="Close dishes">
+          Close
+        </button>
+      </div>
+
+      <button type="button" onClick={onNew} className="btn btn-primary btn-md w-full">
+        New dish
+      </button>
+
+      <nav className="-mx-1 flex-1 overflow-y-auto px-1" aria-label="Your dishes">
+        {groups.map((group) => (
+          <div key={group.label} className="mb-4">
+            <h2 className="mb-1 px-2 text-xs text-neutral-400">{group.label}</h2>
+            <ul className="space-y-1">
+              {group.dishes.map((d) => {
+                const title = dishes.find((x) => x.id === d.id)?.title ?? ''
+                return (
+                  <li key={d.id}>
+                    <button
+                      type="button"
+                      onClick={() => onOpen(d.id)}
+                      aria-current={d.id === current ? 'page' : undefined}
+                      className="w-full truncate rounded-md px-2 py-2.5 text-left text-sm text-neutral-200 hover:bg-neutral-800 aria-[current=page]:bg-neutral-800 aria-[current=page]:text-white"
+                    >
+                      {title}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+        {dishes.length === 0 ? <p className="px-2 text-sm text-neutral-400">No dishes yet.</p> : null}
+      </nav>
+
+      <div className="space-y-2 border-t border-neutral-800 pt-3">
+        <ThemeToggle />
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span className="min-w-0 truncate">
+            <span className="text-neutral-100">{name}</span> <span className="text-neutral-400">· {ROLE_LABELS[role]}</span>
+          </span>
+          <button type="button" onClick={signOut} disabled={signingOut} className="shrink-0 text-neutral-300 underline underline-offset-4 hover:text-white disabled:opacity-60">
+            {signingOut ? 'Signing out…' : 'Sign out'}
+          </button>
+        </div>
+      </div>
+    </aside>
+  )
+}
+
+function Empty({ onNew }: { onNew: () => void }) {
+  return (
+    <div className="m-auto max-w-sm p-8 text-center">
+      <h1 className="text-xl font-semibold">Start a dish</h1>
+      <p className="mt-2 text-sm text-muted">Describe a dish or add a photo, and FUDDO makes an image of it to approve.</p>
+      <button type="button" onClick={onNew} className="btn btn-primary btn-md mt-4">
+        New dish
+      </button>
+    </div>
+  )
+}
+
+function Chat({
+  dish,
+  onSend,
+  onReply,
+  onBuild,
+  onShowModel,
+}: {
+  dish: Dish
+  onSend: (message: Message) => void
+  onReply: (text: string) => void
+  onBuild: (version: Version) => void
+  onShowModel: (version: Version) => void
+}) {
+  const [text, setText] = useState('')
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const end = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [dish.messages.length, busy])
+  // The preview URL holds the photo in memory until it is let go.
+
+  // A preview that was never sent is let go; a sent one stays, because its chat bubble still shows it.
+  function dropPhoto() {
+    if (photo) URL.revokeObjectURL(photo.url)
+    setPhoto(null)
+  }
+
+  function attach(file: File | undefined) {
+    setError(null)
+    if (!file) return
+    if (!PHOTO_TYPES.includes(file.type)) return setError('Add a JPEG, PNG or WebP photo.')
+    if (file.size > PHOTO_MAX_BYTES) return setError('That photo is over 12 MB. Try a smaller one.')
+    dropPhoto()
+    setPhoto({ file, url: URL.createObjectURL(file) })
+  }
+
+  function send(e: FormEvent) {
+    e.preventDefault()
+    const words = text.trim()
+    if ((!words && !photo) || busy) return
+    onSend({ id: uid(), sender: 'chef', text: words, photo: photo?.url ?? null, createdAt: now() })
+    setText('')
+    setPhoto(null)
+    setBusy(true)
+    // shortcut: a canned reply stands in for the OpenAI route until phase 3.
+    setTimeout(() => {
+      onReply('Sample mode: dish images are generated from phase 3 onward.')
+      setBusy(false)
+    }, 700)
+  }
+
+  return (
+    <>
+      <h1 className="hidden border-b border-rule px-6 py-4 text-base font-semibold lg:block">{dish.title}</h1>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6" aria-live="polite">
+        {dish.messages.length === 0 ? (
+          <p className="pt-8 text-center text-sm text-muted">Describe the dish, or add a photo of one, to get its first image.</p>
+        ) : null}
+        {dish.messages.map((m) =>
+          m.sender === 'chef' ? (
+            <div key={m.id} className="ml-auto w-fit max-w-[85%] space-y-2 rounded-2xl bg-sunken px-4 py-2.5 text-sm">
+              {m.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={m.photo} alt="Photo you added" className="max-h-48 rounded-lg object-cover" />
+              ) : null}
+              {m.text ? <p>{m.text}</p> : null}
+            </div>
+          ) : (
+            <div key={m.id} className="space-y-3 text-sm">
+              <p>{m.text}</p>
+              {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onBuild={onBuild} onShowModel={onShowModel} onChange={() => input.current?.focus()} /> : null}
+            </div>
+          ),
+        )}
+        {busy ? (
+          <p className="text-sm text-muted" role="status">
+            Working on it…
+          </p>
+        ) : null}
+        <div ref={end} />
+      </div>
+
+      <form onSubmit={send} className="border-t border-rule p-3 sm:p-4">
+        {error ? (
+          <p role="alert" className="mb-2 text-sm text-danger">
+            {error}
+          </p>
+        ) : null}
+        {photo ? (
+          <div className="mb-2 flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo.url} alt="Photo to send" className="h-14 w-14 rounded-md object-cover" />
+            <button type="button" onClick={dropPhoto} className="link-brand text-sm">
+              Remove photo
+            </button>
+          </div>
+        ) : null}
+        <div className="flex items-end gap-2 rounded-xl border border-rule-strong bg-raised p-1.5">
+          <label className="btn btn-secondary btn-md min-h-11 shrink-0 cursor-pointer" title="Add a photo">
+            <span aria-hidden="true">+</span>
+            <span className="sr-only">Add a photo</span>
+            <input type="file" accept={PHOTO_TYPES.join(',')} className="sr-only" onChange={(e) => { attach(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+          <textarea
+            ref={input}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) send(e)
+            }}
+            rows={1}
+            maxLength={4000}
+            placeholder="Describe a dish or a change"
+            aria-label="Describe a dish or a change"
+            className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm outline-none [field-sizing:content]"
+          />
+          <button type="submit" disabled={busy || (!text.trim() && !photo)} className="btn btn-primary btn-md shrink-0 disabled:opacity-50">
+            Send
+          </button>
+        </div>
+      </form>
+    </>
+  )
+}
+
+/** The dish image in the chat, with what can happen next. */
+function ImageCard({
+  version,
+  onBuild,
+  onShowModel,
+  onChange,
+}: {
+  version: Version | undefined
+  onBuild: (v: Version) => void
+  onShowModel: (v: Version) => void
+  onChange: () => void
+}) {
+  if (!version) return null
+  return (
+    <div className="max-w-md space-y-3 rounded-xl border border-rule bg-raised p-3">
+      {version.image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={version.image} alt={`Dish image, version ${version.number}`} className="aspect-[4/3] w-full rounded-lg bg-sunken object-cover" />
+      ) : null}
+      {version.status === 'image_ready' ? (
+        <>
+          <p className="text-xs text-muted">Check the image before spending 3D credits.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => onBuild(version)} className="btn btn-primary btn-sm">
+              Build 3D model
+            </button>
+            <button type="button" onClick={onChange} className="btn btn-secondary btn-sm">
+              Change it
+            </button>
+          </div>
+        </>
+      ) : version.status === 'generating' ? (
+        <p className="text-xs text-muted" role="status">
+          Building the 3D model. This takes about a minute.
+        </p>
+      ) : version.status === 'failed' ? (
+        <div className="space-y-2">
+          <p className="text-xs text-danger" role="alert">
+            {version.error ?? 'The 3D model could not be built.'}
+          </p>
+          <button type="button" onClick={() => onBuild(version)} className="btn btn-secondary btn-sm">
+            Try again
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => onShowModel(version)} className="btn btn-secondary btn-sm">
+          View the 3D model
+        </button>
+      )}
+    </div>
+  )
+}
+
+function DishPanel({
+  versions,
+  version,
+  onPick,
+  onApprove,
+  onBuild,
+  onTransform,
+}: {
+  versions: Version[]
+  version: Version
+  onPick: (v: Version) => void
+  onApprove: (v: Version) => void
+  onBuild: (v: Version) => void
+  onTransform: (v: Version, t: Transform) => void
+}) {
+  const t = { ...DEFAULT_TRANSFORM, ...version.transform }
+  const set = (change: Transform) => onTransform(version, { ...version.transform, ...change })
+  const canApprove = version.status === 'ready'
+
+  return (
+    <div className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Versions">
+          {versions.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              onClick={() => onPick(v)}
+              aria-pressed={v.id === version.id}
+              className={`btn btn-sm ${v.id === version.id ? 'btn-primary' : 'btn-secondary'}`}
+              title={v.approvedAt ? 'Approved' : undefined}
+            >
+              V{v.number}
+              {v.approvedAt ? <span aria-label="approved"> ✓</span> : null}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => onApprove(version)}
+          disabled={!canApprove}
+          title={canApprove ? undefined : 'Build the 3D model first'}
+          className="btn btn-md bg-neutral-950 text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {version.approvedAt ? `Unapprove V${version.number}` : `Approve V${version.number} for consultants`}
+        </button>
+      </div>
+
+      <div className="relative aspect-square max-h-[64vh] w-full overflow-hidden rounded-xl bg-neutral-900 lg:aspect-auto lg:min-h-[360px] lg:flex-1">
+        {version.status === 'ready' && version.model ? (
+          <>
+            <ModelViewer key={version.id} url={version.model} transparent />
+            <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-neutral-300">Drag to orbit, scroll to zoom</p>
+          </>
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-neutral-200">
+            {version.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={version.image} alt={`Dish image, version ${version.number}`} className={`max-h-[60%] rounded-lg object-contain ${version.status === 'generating' ? 'opacity-50' : ''}`} />
+            ) : null}
+            {version.status === 'image_ready' ? (
+              <>
+                <p>Approve the image to build the 3D model.</p>
+                <button type="button" onClick={() => onBuild(version)} className="btn btn-primary btn-sm">
+                  Build 3D model
+                </button>
+              </>
+            ) : version.status === 'generating' ? (
+              <p role="status">Building the 3D model. This takes about a minute.</p>
+            ) : (
+              <>
+                <p role="alert" className="text-red-300">
+                  {version.error ?? 'The 3D model could not be built.'}
+                </p>
+                <button type="button" onClick={() => onBuild(version)} className="btn btn-secondary btn-sm">
+                  Try again
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <fieldset className="grid gap-4 rounded-xl border border-rule bg-raised p-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3" disabled={version.status !== 'ready'}>
+        <legend className="sr-only">Whole-dish edits</legend>
+        <Slider label="Size" value={t.scale} min={0.5} max={1.5} step={0.05} show={(v) => `${Math.round(v * 100)}%`} onChange={(scale) => set({ scale })} />
+        <Slider label="Rotate" value={t.rotation} min={-180} max={180} step={5} show={(v) => `${v}°`} onChange={(rotation) => set({ rotation })} />
+        <Slider label="Color shift" value={t.hue} min={-180} max={180} step={5} show={(v) => `${v}°`} onChange={(hue) => set({ hue })} />
+        <button type="button" onClick={() => onTransform(version, {})} className="btn btn-secondary btn-sm w-fit disabled:opacity-50">
+          Reset edits
+        </button>
+      </fieldset>
+    </div>
+  )
+}
+
+function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  show,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  step: number
+  show: (v: number) => string
+  onChange: (v: number) => void
+}) {
+  return (
+    <label className="grid gap-1.5 text-sm">
+      <span className="flex justify-between">
+        {label}
+        <span className="tabular-nums text-muted">{show(value)}</span>
+      </span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="accent-[var(--brand)]" />
+    </label>
+  )
+}
