@@ -12,10 +12,6 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "tsx --env-file=.env.docker --test --test-concurrency=1 tests/e2e/*.test.ts",
     "admin:grant": "node --env-file-if-exists=.env scripts/make-admin.mjs",
-    "golden:update": "tsx --conditions=react-server scripts/update-golden.mts",
-    "textures:refresh": "tsx --conditions=react-server --env-file-if-exists=.env scripts/refresh-textures.mts",
-    "textures:seed": "tsx --conditions=react-server --env-file-if-exists=.env scripts/seed-textures.mts",
-    "import:legacy": "node --env-file-if-exists=.env scripts/import-legacy.mjs",
     "db:start": "supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset"

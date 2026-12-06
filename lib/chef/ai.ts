@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { SAMPLE_IMAGE, sampleFor } from './samples'
 
 // The chef studio's two OpenAI calls, checked against OpenAI's docs on 2026-12-06:
 //   decide()     Responses API (v1/responses) with Structured Outputs: new dish, change, or question.
@@ -101,8 +102,11 @@ export function decideLocally(message: string, context: { hasImage: boolean; has
 
 export async function makeImage(prompt: string, references: Picture[], userId: string): Promise<Picture> {
   if (!usingOpenAI()) {
-    // shortcut: the stand-in returns one of the landing page's renders until an OpenAI key is set.
-    return { bytes: new Uint8Array(await readFile(join(process.cwd(), 'public/hero/classic-centred.png'))), mime: 'image/png' }
+    // shortcut: until an OpenAI key is set the stand-in cannot draw or change a picture. It hands back the picture it
+    // was given (the previous version, or the chef's photo), or a sample for the dish (see samples.ts).
+    if (references[0]) return references[0]
+    const sample = SAMPLE_IMAGE[sampleFor(prompt)]
+    return { bytes: new Uint8Array(await readFile(join(process.cwd(), sample.file))), mime: sample.mime }
   }
 
   const common = { model: imageModel(), prompt, size: '1024x1024', quality: 'medium', output_format: 'jpeg', n: '1', safety_identifier: createHash('sha256').update(userId).digest('hex') }

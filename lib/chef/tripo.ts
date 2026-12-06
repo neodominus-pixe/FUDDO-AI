@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { SAMPLE_MODEL, sampleFor } from './samples'
 
 // Tripo image-to-3D, checked against Tripo's docs on 2026-12-06 (developers.tripo3d.ai, API v3):
 //   POST /v3/generation/image-to-model  { input: <image URL>, model, ... }  ->  { code: 0, data: { task_id } }
@@ -21,8 +22,9 @@ export type TaskState =
 export class TripoError extends Error {}
 
 /** Starts building a 3D model of the image at `imageUrl` (a link Tripo can download). Returns the task id. */
-export async function startModel(imageUrl: string): Promise<string> {
-  if (!usingTripo()) return `${MOCK_PREFIX}${crypto.randomUUID()}`
+/** `hint` is what the dish is (its title): the free stand-in uses it to pick a sample model. */
+export async function startModel(imageUrl: string, hint = ''): Promise<string> {
+  if (!usingTripo()) return `${MOCK_PREFIX}${sampleFor(hint)}-${crypto.randomUUID()}`
   const body = await tripo('/generation/image-to-model', {
     method: 'POST',
     body: JSON.stringify({
@@ -42,7 +44,7 @@ export async function startModel(imageUrl: string): Promise<string> {
 }
 
 export async function checkModel(taskId: string): Promise<TaskState> {
-  if (taskId.startsWith(MOCK_PREFIX)) return { status: 'success', modelUrl: 'mock', costUsd: 0 }
+  if (taskId.startsWith(MOCK_PREFIX)) return { status: 'success', modelUrl: `mock:${taskId.startsWith(`${MOCK_PREFIX}burger-`) ? 'burger' : 'classic'}`, costUsd: 0 }
   return readTask(await tripo(`/tasks/${encodeURIComponent(taskId)}`, { method: 'GET' }))
 }
 
@@ -64,7 +66,7 @@ export function readTask(body: unknown): TaskState {
 }
 
 export async function downloadModel(modelUrl: string): Promise<Uint8Array> {
-  if (modelUrl === 'mock') return new Uint8Array(await readFile(join(process.cwd(), 'public/models/pizza.glb')))
+  if (modelUrl.startsWith('mock:')) return new Uint8Array(await readFile(join(process.cwd(), SAMPLE_MODEL[modelUrl === 'mock:burger' ? 'burger' : 'classic'])))
   const res = await fetch(modelUrl, { signal: AbortSignal.timeout(90_000) })
   if (!res.ok) throw new TripoError(`Could not download the model from Tripo (${res.status}).`)
   return new Uint8Array(await res.arrayBuffer())

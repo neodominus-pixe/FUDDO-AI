@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
 import { backend } from '@/lib/backend'
-import AccountNav from '@/components/AccountNav'
 import AdminDashboard from '@/components/AdminDashboard'
 import './admin.css'
 
@@ -12,10 +11,5 @@ export default async function AdminPage() {
   const user = await currentUser()
   if (!user) redirect('/auth?next=/admin')
   if (user.role !== 'admin') redirect('/studio')
-  return (
-    <>
-      <AccountNav name={user.name} admin />
-      <AdminDashboard initial={await backend.adminOverview()} currentId={user.id} />
-    </>
-  )
+  return <AdminDashboard initial={await backend.adminOverview()} currentId={user.id} name={user.name} />
 }

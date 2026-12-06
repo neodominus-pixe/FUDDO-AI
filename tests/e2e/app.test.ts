@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
 import { createClient } from '@supabase/supabase-js'
-import { BASE, PASSWORD, PNG, Session, resetSignupThrottle, sampleDish, signUp, uniqueEmail } from './helpers'
+import { BASE, PASSWORD, PNG, Session, resetSignupThrottle, signUp, uniqueEmail } from './helpers'
 
 // End-to-end against a running app (E2E_BASE_URL, default http://localhost:3111) wired to a local Supabase.
 // Everything goes through the real HTTP API with real cookies.
@@ -129,9 +129,9 @@ suite('authentication', () => {
       assert.ok([302, 303, 307, 308].includes(res.status), `${path} redirects`)
       assert.match(res.headers.get('location') ?? '', /\/auth\?next=/)
     }
-    assert.equal((await anon.get('/api/projects')).status, 401)
-    assert.equal((await anon.post('/api/generate', { dish: sampleDish() })).status, 401)
-    assert.equal((await anon.request('/api/upload', { method: 'POST' })).status, 401)
+    assert.equal((await anon.get('/api/chef/dishes')).status, 401)
+    assert.equal((await anon.post('/api/chef/chat', {})).status, 401)
+    assert.equal((await anon.post('/api/library/picks', {})).status, 401)
   })
 })
 
@@ -213,6 +213,7 @@ suite('password recovery', () => {
   })
 
   it('refuses a reset without a valid link, and junk codes', async () => {
+    await resetSignupThrottle()
     const s = new Session()
     assert.equal((await s.post('/api/auth/reset', { password: 'a-perfectly-fine-password-1' })).status, 401)
     const noCode = await s.get('/auth/confirm')
@@ -221,346 +222,6 @@ suite('password recovery', () => {
     assert.match(junk.headers.get('location') ?? '', /error=link/)
     const page = await s.get('/auth/reset')
     assert.match(page.headers.get('location') ?? '', /\/auth\?mode=forgot/)
-  })
-})
-
-suite('projects, sharing and review', () => {
-  it('runs the whole chef → consultant loop', async () => {
-    const { s } = await signUp('Chef Owner')
-
-    const gen = await s.post('/api/generate', { dish: sampleDish() })
-    assert.equal(gen.status, 200)
-    assert.equal(gen.data.renders.length, 12)
-    assert.equal(gen.data.provider, 'mock')
-    assert.ok(gen.data.renders.every((r: { svg: string | null }) => r.svg?.startsWith('<svg')))
-
-    const spread = gen.data.renders.map((r: { name: string; spec: unknown }) => ({ name: r.name, spec: r.spec }))
-    const created = await s.post('/api/projects', { dish: sampleDish(), spread })
-    assert.equal(created.status, 201)
-    const { id, shareId } = created.data
-    assert.ok(shareId.length >= 12)
-
-    // The owner can open it.
-    const opened = await s.get(`/api/projects/${id}?meta=1`)
-    assert.equal(opened.data.project.dish.name, sampleDish().name)
-
-    // A consultant, with no account at all, can review it.
-    const consultant = new Session()
-    const view = await consultant.get(`/api/review/${shareId}`)
-    assert.equal(view.status, 200)
-    assert.equal(view.data.renders.length, 12)
-    assert.equal(view.data.dishName, sampleDish().name)
-    assert.deepEqual(view.data.components.map((c: { id: string }) => c.id), sampleDish().components.map((c) => c.id), 'the page can draw each plating exactly as the chef left it')
-    assert.ok(!JSON.stringify(view.data).includes('owner'), 'the share view exposes no owner')
-
-    // ...including the 3D view: it must not depend on being signed in (the chef's own /api/model does).
-    const model = await consultant.get(`/api/review/${shareId}/model?spec=${spread[0].spec.id}`)
-    assert.equal(model.status, 200)
-    assert.ok(model.data.gltf?.asset, 'a real glTF document')
-    assert.ok(model.data.parts > 3)
-    assert.equal((await consultant.get(`/api/review/${shareId}/model?spec=not-a-plating`)).status, 404)
-    assert.equal((await consultant.get(`/api/review/no-such-link-at-all/model?spec=${spread[0].spec.id}`)).status, 404)
-    assert.equal((await consultant.post('/api/model', { dish: sampleDish(), spec: spread[0].spec })).status, 401)
-
-    const pick = spread[3].spec.id
-    const answer = await consultant.post(`/api/review/${shareId}`, { reviewer: 'Consultant', pickedSpecId: pick, comment: 'This one.' })
-    assert.equal(answer.status, 200)
-    assert.equal(answer.data.review.pickedSpecId, pick)
-
-    // Opening the link was counted, and the chef's own project JSON is unchanged by it.
-    const views = await createClient(SB_URL, SERVICE, { auth: { persistSession: false } }).from('projects').select('view_count').eq('id', id).single()
-    assert.ok((views.data?.view_count ?? 0) >= 1, 'the consultant’s visit was counted')
-
-    // The chef sees the answer.
-    const after = await s.get(`/api/projects/${id}?meta=1`)
-    assert.equal(after.data.project.review.pickedSpecId, pick)
-    assert.equal(after.data.project.review.comment, 'This one.')
-
-    // The spec card resolves to the picked plating.
-    const card = await s.get(`/api/card/${id}`)
-    assert.equal(card.status, 200)
-    assert.equal(card.data.isProvisional, false)
-    assert.equal(card.data.spec.id, pick)
-    assert.ok(card.data.gltf?.asset)
-
-    // Refining writes back, and the pick survives while its plating exists.
-    const refined = { ...spread[3].spec, notes: 'more sauce' }
-    const patched = await s.patch(`/api/projects/${id}`, { dish: sampleDish(), spread: spread.map((e: { spec: { id: string } }, i: number) => (i === 3 ? { ...e, spec: refined } : e)) })
-    assert.equal(patched.status, 200)
-    assert.equal(patched.data.project.review.pickedSpecId, pick)
-
-    // Removing the picked plating drops the stale pick.
-    const trimmed = await s.patch(`/api/projects/${id}`, { spread: spread.filter((_: unknown, i: number) => i !== 3) })
-    assert.equal(trimmed.data.project.review.pickedSpecId, null)
-
-    // Deleting removes the share link too.
-    assert.equal((await s.delete(`/api/projects/${id}`)).status, 200)
-    assert.equal((await consultant.get(`/api/review/${shareId}`)).status, 404)
-  })
-
-  it('keeps projects private to their owner', async () => {
-    const a = await signUp('Alice')
-    const b = await signUp('Bob')
-    const gen = await a.s.post('/api/generate', { dish: sampleDish(), count: 2 })
-    const spread = gen.data.renders.map((r: { name: string; spec: unknown }) => ({ name: r.name, spec: r.spec }))
-    const { id } = (await a.s.post('/api/projects', { dish: sampleDish(), spread })).data
-
-    assert.equal((await b.s.get(`/api/projects/${id}`)).status, 404)
-    assert.equal((await b.s.get(`/api/card/${id}`)).status, 404)
-    assert.equal((await b.s.patch(`/api/projects/${id}`, { dish: { ...sampleDish(), name: 'Bob was here' } })).status, 404)
-    assert.equal((await b.s.delete(`/api/projects/${id}`)).status, 404)
-    assert.deepEqual((await b.s.get('/api/projects')).data.projects, [])
-    assert.equal((await a.s.get('/api/projects')).data.projects.length, 1)
-  })
-
-  it('will not let an owner reassign a project or pick their own share link through the API', async () => {
-    const a = await signUp('Alice')
-    const b = await signUp('Bob')
-    const gen = await a.s.post('/api/generate', { dish: sampleDish(), count: 2 })
-    const spread = gen.data.renders.map((r: { name: string; spec: unknown }) => ({ name: r.name, spec: r.spec }))
-    const { id, shareId } = (await a.s.post('/api/projects', { dish: sampleDish(), spread })).data
-    const res = await a.s.patch(`/api/projects/${id}`, { ownerId: b.id, shareId: 'guessable-share-link', review: { reviewer: 'forged', pickedSpecId: spread[0].spec.id, comment: 'forged', reviewedAt: '2026-01-01T00:00:00Z' } })
-    assert.equal(res.status, 200)
-    const after = (await a.s.get(`/api/projects/${id}?meta=1`)).data.project
-    assert.equal(after.shareId, shareId)
-    assert.equal(after.review.reviewer, '')
-    assert.deepEqual((await b.s.get('/api/projects')).data.projects, [])
-  })
-
-  it('validates review answers and throttles a hammered link', async () => {
-    const { s } = await signUp()
-    const gen = await s.post('/api/generate', { dish: sampleDish(), count: 2 })
-    const spread = gen.data.renders.map((r: { name: string; spec: unknown }) => ({ name: r.name, spec: r.spec }))
-    const { shareId } = (await s.post('/api/projects', { dish: sampleDish(), spread })).data
-    const c = new Session()
-    assert.equal((await c.post(`/api/review/${shareId}`, { pickedSpecId: 'not-in-this-spread' })).status, 400)
-    assert.equal((await c.post(`/api/review/${shareId}`, { comment: 'x'.repeat(2001) })).status, 400)
-    assert.equal((await c.post('/api/review/no-such-link-at-all', { comment: 'hi' })).status, 404)
-    assert.equal((await c.post(`/api/review/${shareId}`, { comment: 'hi' }, { origin: 'https://evil.example' })).status, 403)
-    let limited = 0
-    for (let i = 0; i < 25; i++) if ((await c.post(`/api/review/${shareId}`, { comment: `n${i}` })).status === 429) limited++
-    assert.ok(limited > 0, 'one connection cannot flood a link')
-  })
-
-  it('rejects hostile dish and spec payloads', async () => {
-    const { s } = await signUp()
-    const bad = (dish: unknown) => s.post('/api/generate', { dish })
-    assert.equal((await bad({ ...sampleDish(), name: '' })).status, 400)
-    assert.equal((await bad({ ...sampleDish(), components: [] })).status, 400)
-    assert.equal((await bad({ ...sampleDish(), components: Array.from({ length: 13 }, (_, i) => ({ id: `c${i}`, name: 'x', role: 'hero', imagePath: null })) })).status, 400)
-    assert.equal((await bad({ ...sampleDish(), components: [{ id: 'c1', name: 'x', role: 'hero', imagePath: 'javascript:alert(1)' }] })).status, 400)
-    assert.equal((await s.post('/api/render', { dish: sampleDish(), spec: { nonsense: true } })).status, 400)
-    assert.equal((await s.post('/api/generate', { dish: sampleDish(), count: 9999 })).status, 400)
-    const huge = await s.request('/api/generate', { method: 'POST', body: JSON.stringify({ dish: sampleDish(), pad: 'x'.repeat(600_000) }), headers: { 'content-type': 'application/json' } })
-    assert.equal(huge.status, 413)
-  })
-})
-
-suite('uploads', () => {
-  it('stores a real photo in the user’s own folder and serves it back', async () => {
-    const { s, id } = await signUp()
-    const form = new FormData()
-    form.append('file', new File([PNG as unknown as BlobPart], 'photo.png', { type: 'image/png' }))
-    const res = await s.request('/api/upload', { method: 'POST', body: form, origin: BASE })
-    assert.equal(res.status, 201)
-    assert.match(res.data.path, new RegExp(`/storage/v1/object/public/media/${id}/[0-9a-f-]+\\.png$`))
-    const img = await fetch(res.data.path)
-    assert.equal(img.status, 200)
-    assert.equal(img.headers.get('content-type'), 'image/png')
-  })
-
-  it('checks what the bytes are, not what the browser claims', async () => {
-    const { s } = await signUp()
-    const send = (bytes: Uint8Array, type: string) => {
-      const form = new FormData()
-      form.append('file', new File([bytes as unknown as BlobPart], 'x.png', { type }))
-      return s.request('/api/upload', { method: 'POST', body: form, origin: BASE })
-    }
-    assert.equal((await send(new TextEncoder().encode('<script>alert(1)</script>'), 'image/png')).status, 415)
-    assert.equal((await send(new TextEncoder().encode('GIF89a not allowed'), 'image/gif')).status, 415)
-    assert.equal((await s.request('/api/upload', { method: 'POST', body: new FormData(), origin: BASE })).status, 400)
-  })
-})
-
-suite('ingredient textures', () => {
-  // The makers share one allowance (a free image key has only a few a minute), so each test starts from a clean one.
-  const resetAllowance = async (userId?: string) => {
-    await service().rpc('clear_rate_limit', { p_key: 'textures:all' })
-    if (userId) await service().rpc('clear_rate_limit', { p_key: `textures:user:${userId}` })
-  }
-  const unique = () => `test ingredient ${uniqueEmail().slice(4, 12)}`
-
-  it('is readable by anyone, and only a signed-in chef can make one', async () => {
-    await resetAllowance()
-    const name = unique()
-    const anon = new Session()
-    const before = await anon.get(`/api/ingredients/textures?names=${encodeURIComponent(name)}`)
-    assert.equal(before.status, 200)
-    assert.deepEqual(before.data.textures, {}, 'nothing is made by looking')
-
-    assert.equal((await anon.post('/api/ingredients/textures', { name })).status, 401)
-    const { s } = await signUp()
-    assert.equal((await s.post('/api/ingredients/textures', { name }, { origin: 'https://evil.example' })).status, 403)
-    assert.equal((await s.post('/api/ingredients/textures', { name: '   ' })).status, 400)
-    assert.equal((await s.post('/api/ingredients/textures', { name: 'x'.repeat(500) })).status, 400)
-  })
-
-  it('makes a texture once, stores it publicly, and shares it however the name is typed', async () => {
-    const a = await signUp('Chef A')
-    await resetAllowance(a.id)
-    const name = unique()
-    const made = await a.s.post('/api/ingredients/textures', { name })
-    assert.equal(made.status, 200, made.text)
-    assert.equal(made.data.texture.status, 'ready')
-    assert.match(made.data.texture.url, /\/storage\/v1\/object\/public\/media\/ingredients\/.+\.png$/)
-    const img = await fetch(made.data.texture.url)
-    assert.equal(img.status, 200)
-    assert.equal(img.headers.get('content-type'), 'image/png')
-
-    // Another chef, another spelling: the same picture, nothing made.
-    const b = await signUp('Chef B')
-    const again = await b.s.post('/api/ingredients/textures', { name: `  ${name.toUpperCase()}!  ` })
-    assert.equal(again.data.texture.url, made.data.texture.url)
-
-    // A review link has no account and can still read it.
-    const read = await new Session().get(`/api/ingredients/textures?names=${encodeURIComponent(name)}`)
-    const entry = Object.values(read.data.textures)[0] as { status: string; url: string }
-    assert.equal(entry.status, 'ready')
-    assert.equal(entry.url, made.data.texture.url)
-
-    const { data } = await service().from('ingredient_textures').select('key').ilike('name', `%${name.slice(0, 20)}%`)
-    assert.equal(data?.length, 1, 'exactly one texture exists')
-  })
-
-  it('makes one texture when several chefs ask for the same new ingredient at once', async () => {
-    const chefs = await Promise.all([signUp('C1'), signUp('C2'), signUp('C3')])
-    await resetAllowance()
-    const name = unique()
-    const answers = await Promise.all(chefs.map((c) => c.s.post('/api/ingredients/textures', { name })))
-    for (const a of answers) assert.equal(a.status, 200, a.text)
-    assert.ok(answers.every((a) => ['ready', 'pending'].includes(a.data.texture.status)))
-    const rows = (await service().from('ingredient_textures').select('key, path').ilike('name', `%${name.slice(0, 20)}%`)).data ?? []
-    assert.equal(rows.length, 1)
-    const urls = new Set(answers.map((a) => a.data.texture.url).filter(Boolean))
-    assert.ok(urls.size <= 1, 'whoever got a picture got the same one')
-  })
-
-  it('stops at the shared allowance, and says when to come back', async () => {
-    const { s, id } = await signUp()
-    await resetAllowance(id)
-    let refused = null as null | Awaited<ReturnType<typeof s.post>>
-    for (let i = 0; i < 9 && !refused; i++) {
-      const r = await s.post('/api/ingredients/textures', { name: unique() })
-      if (r.status === 429) refused = r
-    }
-    assert.ok(refused, 'the allowance ran out')
-    assert.ok(Number(refused.headers.get('retry-after')) > 0)
-    await resetAllowance(id)
-  })
-
-  it('lets only an administrator see and manage the library', async () => {
-    const user = await signUp('Plain')
-    assert.equal((await user.s.get('/api/admin/ingredients')).status, 403)
-    assert.equal((await user.s.post('/api/admin/ingredients', { action: 'delete', key: 'anything' })).status, 403)
-
-    const admin = await signUp('Library Admin')
-    await service().from('profiles').update({ role: 'admin' }).eq('id', admin.id)
-    await resetAllowance(admin.id)
-    const name = unique()
-    const made = await admin.s.post('/api/ingredients/textures', { name })
-    assert.equal(made.data.texture.status, 'ready')
-
-    const list = await admin.s.get('/api/admin/ingredients')
-    assert.equal(list.status, 200)
-    assert.ok(list.data.textures.some((t: { key: string }) => t.key === made.data.texture.key))
-
-    const redo = await admin.s.post('/api/admin/ingredients', { action: 'regenerate', key: made.data.texture.key, name })
-    assert.equal(redo.status, 200, redo.text)
-    assert.equal(redo.data.texture.status, 'ready')
-    assert.notEqual(redo.data.texture.url, made.data.texture.url, 'a new picture')
-
-    assert.equal((await admin.s.post('/api/admin/ingredients', { action: 'delete', key: made.data.texture.key })).status, 200)
-    const gone = await new Session().get(`/api/ingredients/textures?names=${encodeURIComponent(name)}`)
-    assert.deepEqual(gone.data.textures, {})
-  })
-})
-
-suite('scene style', () => {
-  it('is saved with the plating and shown to a consultant on the review link', async () => {
-    const { s } = await signUp('Chef Photographer')
-    const gen = await s.post('/api/generate', { dish: sampleDish() })
-    const scene = { table: 'slate', props: 'cutlery', light: 'bistro', focus: true }
-    const spec = { ...gen.data.renders[0].spec, scene }
-    const created = await s.post('/api/projects', { dish: sampleDish(), spread: [{ name: 'Styled', spec }] })
-    assert.equal(created.status, 201, created.text)
-    const opened = await s.get(`/api/projects/${created.data.id}`)
-    assert.deepEqual(opened.data.project.spread[0].spec.scene, scene)
-
-    const bad = await s.post('/api/projects', { dish: sampleDish(), spread: [{ name: 'Bad', spec: { ...spec, scene: { table: 'lava' } } }] })
-    assert.equal(bad.status, 400)
-  })
-})
-
-suite('painted sauce', () => {
-  const swoosh = [[0.3, 0.62], [0.4, 0.57], [0.5, 0.56], [0.6, 0.58], [0.7, 0.63]]
-
-  it('is saved with the plating, shown to a consultant on the review link, and built into the 3D model', async () => {
-    const { s } = await signUp('Chef Painter')
-    const gen = await s.post('/api/generate', { dish: sampleDish() })
-    const spec = { ...gen.data.renders[0].spec, brush: [{ w: 1.8, pts: swoosh }] }
-    const created = await s.post('/api/projects', { dish: sampleDish(), spread: [{ name: 'Painted', spec }] })
-    assert.equal(created.status, 201, created.text)
-
-    const opened = await s.get(`/api/projects/${created.data.id}`)
-    assert.deepEqual(opened.data.project.spread[0].spec.brush, [{ w: 1.8, pts: swoosh }], 'saved as drawn')
-
-    const consultant = new Session()
-    const view = await consultant.get(`/api/review/${created.data.shareId}`)
-    assert.equal(view.status, 200)
-    assert.match(view.data.renders[0].svg, /<path d="M [\d. L]+ Z"/, 'the 2D picture carries the painted ribbon')
-
-    const withBrush = await consultant.get(`/api/review/${created.data.shareId}/model?spec=${spec.id}`)
-    assert.equal(withBrush.status, 200)
-    const without = await s.post('/api/model', { dish: sampleDish(), spec: { ...spec, brush: undefined } })
-    const strokeKeys = (m: { gltf: { nodes: Array<{ extras?: { key?: string } }> } }) => m.gltf.nodes.map((n) => n.extras?.key).filter((k) => k?.startsWith('stroke:'))
-    assert.deepEqual(strokeKeys(without.data), [])
-    assert.deepEqual(strokeKeys(withBrush.data), ['stroke:0'], 'one swept piece, with a key of its own so it can be moved alone')
-  })
-
-  it('refuses strokes that are too many, too long, too wide or off the plate', async () => {
-    const { s } = await signUp('Chef Careful')
-    const gen = await s.post('/api/generate', { dish: sampleDish() })
-    const base = gen.data.renders[0].spec
-    const bad = (brush: unknown) => s.post('/api/model', { dish: sampleDish(), spec: { ...base, brush } })
-    assert.equal((await bad([{ w: 1, pts: swoosh }])).status, 200)
-    assert.equal((await bad(Array.from({ length: 9 }, () => ({ w: 1, pts: swoosh })))).status, 400)
-    assert.equal((await bad([{ w: 5, pts: swoosh }])).status, 400)
-    assert.equal((await bad([{ w: 1, pts: Array.from({ length: 65 }, () => [0.5, 0.5]) }])).status, 400)
-    assert.equal((await bad([{ w: 1, pts: [[0.5, 0.5], [3, 0.5]] }])).status, 400)
-  })
-})
-
-suite('polished renders', () => {
-  const frame = `data:image/png;base64,${Buffer.from(PNG).toString('base64')}`
-
-  it('needs a signed-in chef and a real image', async () => {
-    assert.equal((await new Session().post('/api/polish', { image: frame })).status, 401)
-    const { s } = await signUp()
-    assert.equal((await s.post('/api/polish', { image: frame }, { origin: 'https://evil.example' })).status, 403)
-    assert.equal((await s.post('/api/polish', { image: 'not an image' })).status, 400)
-    assert.equal((await s.post('/api/polish', { image: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' })).status, 400)
-    // Declared as a PNG, but not one: the bytes are checked, not the label.
-    const fake = `data:image/png;base64,${Buffer.from('<script>alert(1)</script>').toString('base64')}`
-    assert.equal((await s.post('/api/polish', { image: fake })).status, 415)
-  })
-
-  it('hands the frame back untouched, and says so, when photographic rendering is not switched on', async () => {
-    const { s } = await signUp()
-    const res = await s.post('/api/polish', { image: frame, dishName: 'Duck', components: ['Duck breast', 'Jus'] })
-    assert.equal(res.status, 200, res.text)
-    assert.equal(res.data.polished, false)
-    assert.equal(res.data.provider, 'none')
-    assert.equal(res.data.image, frame)
   })
 })
 
@@ -635,22 +296,6 @@ suite('administration', () => {
     assert.equal((await new Session().post('/api/auth/signup', { name: 'On Time', email: uniqueEmail(), password: PASSWORD })).status, 201)
   })
 
-  it('renames and transfers a project, and replaces its review link only when confirmed', async () => {
-    const owner = await signUp('Owner')
-    const admin = await signUp('Curator')
-    await service().from('profiles').update({ role: 'admin' }).eq('id', admin.id)
-    const gen = await owner.s.post('/api/generate', { dish: sampleDish(), count: 2 })
-    const spread = gen.data.renders.map((r: { name: string; spec: unknown }) => ({ name: r.name, spec: r.spec }))
-    const { id, shareId } = (await owner.s.post('/api/projects', { dish: sampleDish(), spread })).data
-
-    assert.equal((await admin.s.post('/api/admin', { action: 'rotateShare', id, confirm: 'wrong name' })).status, 400)
-    assert.equal((await admin.s.post('/api/admin', { action: 'rotateShare', id, confirm: sampleDish().name })).status, 200)
-    assert.equal((await new Session().get(`/api/review/${shareId}`)).status, 404, 'the old link is dead')
-
-    assert.equal((await admin.s.post('/api/admin', { action: 'updateProject', id, name: 'Renamed', ownerId: admin.id })).status, 200)
-    assert.equal((await owner.s.get(`/api/projects/${id}?meta=1`)).status, 404, 'the previous owner no longer has it')
-    assert.equal((await admin.s.get(`/api/projects/${id}?meta=1`)).data.project.dish.name, 'Renamed')
-  })
 })
 
 suite('response hardening', () => {
@@ -679,14 +324,14 @@ suite('response hardening', () => {
 
   it('slows down one chef who floods a route, without touching anyone else', async () => {
     const { s } = await signUp()
-    const id = '00000000-0000-4000-8000-000000000000'
-    const answers = await Promise.all(Array.from({ length: 31 }, () => s.get(`/api/card/${id}`)))
+    // A chat message with nothing in it is refused cheaply, but each one still counts toward the limit.
+    const answers = await Promise.all(Array.from({ length: 25 }, () => s.request('/api/chef/chat', { method: 'POST', body: new FormData() })))
     const limited = answers.find((r) => r.status === 429)
-    assert.ok(limited, 'the 31st request in a minute is refused')
+    assert.ok(limited, 'the 21st message in a minute is refused')
     assert.equal(limited.headers.get('retry-after'), '60')
 
     const { s: other } = await signUp()
-    assert.notEqual((await other.get(`/api/card/${id}`)).status, 429)
+    assert.notEqual((await other.request('/api/chef/chat', { method: 'POST', body: new FormData() })).status, 429)
   })
 
   it('answers malformed JSON with a clean 400, not a stack trace', async () => {
@@ -934,6 +579,20 @@ suite('chef studio launch checks', () => {
     assert.equal(both.status, 200, both.text)
     assert.equal(both.data.dish.versions.length, 1)
     assert.equal((await send(s, '   ')).status, 400, 'nothing to make a dish from')
+  })
+
+  it('gives a burger its own picture and its own 3D model, not the default plate', async () => {
+    const { s } = await signUp('Burger Chef')
+    const dish = (await send(s, 'A classic cheeseburger')).data.dish
+    const v = dish.versions[0]
+    const image = Buffer.from(await (await fetch(v.image)).arrayBuffer())
+    assert.equal(image.subarray(8, 12).toString(), 'WEBP', 'the burger photo, not the default plate')
+
+    await s.post(`/api/chef/versions/${v.id}/build`, {})
+    let polled = await s.get(`/api/chef/versions/${v.id}`)
+    for (let i = 0; i < 10 && polled.data.dish.versions[0].status === 'generating'; i++) polled = await s.get(`/api/chef/versions/${v.id}`)
+    const glb = Buffer.from(await (await fetch(polled.data.dish.versions[0].model)).arrayBuffer())
+    assert.ok(glb.includes('Sesame_Seeds'), 'the burger model built in Blender')
   })
 
   it('never sends a secret key, or the server’s internal ids, to the browser', async () => {

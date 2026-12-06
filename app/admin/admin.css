@@ -36,6 +36,30 @@
   line-height: 1.6;
 }
 
+.admin-bar {
+  border-bottom: 1px solid var(--rule);
+  background: var(--sunken);
+}
+.admin-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1280px;
+  margin: auto;
+  padding: 0.5rem 2rem;
+}
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+@media (max-width: 48rem) {
+  .admin-bar-inner {
+    padding: 0.5rem 1rem;
+  }
+}
+
 /* --- Controls -------------------------------------------------------------- */
 
 .admin-shell button,

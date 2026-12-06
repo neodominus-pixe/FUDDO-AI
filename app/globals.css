@@ -1,7 +1,7 @@
-/* Hallmark · checked: 2026-11-28 · genre: atmospheric (inferred) · scope: sizing only
- * fixed: type scale (16px body, 15px tool panels, 12px floor), logo at 36/44px, one container width, 4px spacing, 24/44px targets, viewer proportions
- * kept by owner: 54, 67 (uppercase labels are the brand's look) · other floor findings printed, not in this brief
- * built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · checked: 2026-12-06 · genre: modern-minimal (inferred) · scope: app (studio, library)
+ * redesign: full on the studio and the library: the project's own tokens (new --stage), focus and active states, a version strip, a loading placeholder
+ * earlier: 2026-11-28 sizing polish (16px body, 15px tool panels, 12px floor, 44px targets) · kept by owner: 54, 67 (uppercase labels are the brand's look)
+ * built: the project · redesign: full · v2.0.0 */
 @import "tailwindcss";
 @import "./burger.css";
 
@@ -44,6 +44,8 @@
   --raised: #ffffff;
   --sunken: #f6f3f0;
   --scrim: #ffffff;
+  /* The studio's table: the backdrop a dish and its 3D model are looked at on. */
+  --stage: #ece5dc;
 
   /* Type --------------------------------------------------------------- */
   --ink: #17120e;
@@ -98,6 +100,7 @@
   --raised: #191614;
   --sunken: #080807;
   --scrim: #000000;
+  --stage: #14110f;
 
   --ink: #f7f4f0;
   --muted: #b8aea4;
@@ -151,6 +154,7 @@
   --color-raised: var(--raised);
   --color-sunken: var(--sunken);
   --color-scrim: var(--scrim);
+  --color-stage: var(--stage);
 
   --color-ink: var(--ink);
   --color-muted: var(--muted);

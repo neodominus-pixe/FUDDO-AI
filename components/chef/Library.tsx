@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import ThemeToggle from '@/components/ThemeToggle'
+import AccountMenu from '@/components/AccountMenu'
 import DishViewer from '@/components/chef/DishViewer'
 import type { LibraryItem } from '@/lib/chef/types'
 
@@ -11,11 +10,10 @@ import type { LibraryItem } from '@/lib/chef/types'
 // light); "Pick" saves the choice for this consultant, and picking again takes it back.
 
 export default function Library({ name, items }: { name: string; items: LibraryItem[] }) {
-  const router = useRouter()
   const [picked, setPicked] = useState(() => new Set(items.filter((i) => i.picked).map((i) => i.versionId)))
   const [open, setOpen] = useState<string | null>(null)
+  const [view, setView] = useState<'all' | 'picked'>('all')
   const [error, setError] = useState<string | null>(null)
-  const [signingOut, setSigningOut] = useState(false)
 
   async function toggle(id: string) {
     setError(null)
@@ -32,13 +30,7 @@ export default function Library({ name, items }: { name: string; items: LibraryI
     })
   }
 
-  async function signOut() {
-    setSigningOut(true)
-    const res = await fetch('/api/auth/signout', { method: 'POST' }).catch(() => null)
-    if (!res?.ok) return setSigningOut(false)
-    router.push('/auth')
-    router.refresh()
-  }
+  const shown = view === 'picked' ? items.filter((i) => picked.has(i.versionId)) : items
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
@@ -46,31 +38,41 @@ export default function Library({ name, items }: { name: string; items: LibraryI
         <Link href="/" className="text-lg font-extrabold tracking-tight">
           FUDDO <span className="text-brand">AI</span>
         </Link>
-        <div className="flex items-center gap-3 text-sm">
-          <ThemeToggle />
-          <span className="text-muted">{name} · Consultant</span>
-          <button type="button" onClick={signOut} disabled={signingOut} className="underline underline-offset-4 disabled:opacity-60">
-            {signingOut ? 'Signing out…' : 'Sign out'}
-          </button>
-        </div>
+        <AccountMenu name={name} detail="Consultant" />
       </header>
 
       <main className="mx-auto max-w-6xl p-4 sm:p-6">
-        <h1 className="text-xl font-semibold">Dish library</h1>
-        <p className="mt-1 text-sm text-muted">Dishes the chefs have approved. Open one to turn it around in 3D, and pick the ones you want.</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold">Dish library</h1>
+            <p className="mt-1 text-sm text-muted">
+              {items.length} approved {items.length === 1 ? 'dish' : 'dishes'}, {picked.size} picked. Open one to turn it around in 3D.
+            </p>
+          </div>
+          <div className="segmented" role="group" aria-label="Show">
+            <button type="button" aria-pressed={view === 'all'} data-active={view === 'all'} onClick={() => setView('all')}>
+              All dishes
+            </button>
+            <button type="button" aria-pressed={view === 'picked'} data-active={view === 'picked'} onClick={() => setView('picked')}>
+              Picked
+            </button>
+          </div>
+        </div>
         {error ? (
           <p role="alert" className="mt-3 text-sm text-danger">
             {error}
           </p>
         ) : null}
 
-        {items.length === 0 ? (
-          <p className="mt-16 text-center text-sm text-muted">No approved dishes yet. They appear here as soon as a chef approves one.</p>
+        {shown.length === 0 ? (
+          <p className="mx-auto mt-16 max-w-sm text-center text-sm text-muted">
+            {items.length === 0 ? 'No approved dishes yet. They appear here as soon as a chef approves one.' : 'You have not picked a dish yet. Choose All dishes and pick the ones you like.'}
+          </p>
         ) : (
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((i) => (
+            {shown.map((i) => (
               <li key={i.versionId} className="flex flex-col gap-3 rounded-xl border border-rule bg-raised p-3">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-neutral-900">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-rule bg-stage">
                   {open === i.versionId && i.model ? (
                     <DishViewer url={i.model} transform={i.transform} />
                   ) : i.image ? (
@@ -89,7 +91,7 @@ export default function Library({ name, items }: { name: string; items: LibraryI
                     </button>
                   ) : null}
                   <button type="button" onClick={() => toggle(i.versionId)} aria-pressed={picked.has(i.versionId)} className={`btn btn-sm ${picked.has(i.versionId) ? 'btn-primary' : 'btn-secondary'}`}>
-                    {picked.has(i.versionId) ? 'Picked ✓' : 'Pick this dish'}
+                    {picked.has(i.versionId) ? 'Picked' : 'Pick this dish'}
                   </button>
                 </div>
               </li>

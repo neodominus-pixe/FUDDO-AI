@@ -38,7 +38,8 @@ function current(): Theme {
   return matchMedia(DARK).matches ? 'dark' : 'light'
 }
 
-export default function ThemeToggle({ className = '' }: { className?: string }) {
+/** The theme on screen (null until hydrated) and a function that flips it and remembers the choice. */
+export function useTheme() {
   const theme = useSyncExternalStore<Theme | null>(subscribe, current, () => null)
 
   function flip() {
@@ -50,6 +51,11 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
       // Private mode or blocked storage: the switch still works for this visit.
     }
   }
+  return { theme, flip }
+}
+
+export default function ThemeToggle({ className = '' }: { className?: string }) {
+  const { theme, flip } = useTheme()
 
   const dark = theme === 'dark'
 

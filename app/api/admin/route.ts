@@ -27,8 +27,6 @@ const Action = z.discriminatedUnion('action', [
   z.object({ action: z.literal('revokeSessions'), id: Id }),
   z.object({ action: z.literal('unlockUser'), id: Id }),
   z.object({ action: z.literal('settings'), registrationOpen: z.boolean() }),
-  z.object({ action: z.literal('updateProject'), id: Id, name: z.string().trim().min(1).max(200), ownerId: Id }),
-  z.object({ action: z.literal('rotateShare'), id: Id, confirm: z.string().max(200) }),
 ])
 
 export const POST = route(async (req: Request) => {
@@ -65,12 +63,6 @@ export const POST = route(async (req: Request) => {
       break
     case 'settings':
       await backend.adminSetRegistration(a.registrationOpen)
-      break
-    case 'updateProject':
-      await backend.adminUpdateProject({ id: a.id, name: a.name, ownerId: a.ownerId })
-      break
-    case 'rotateShare':
-      await backend.adminRotateShare(a.id, a.confirm)
       break
   }
   return apiSuccess({ ok: true })

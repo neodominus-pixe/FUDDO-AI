@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { decideLocally, IMAGE_RULES, imagePrompt, parseDecision } from '../../lib/chef/ai'
+import { decideLocally, IMAGE_RULES, imagePrompt, makeImage, parseDecision } from '../../lib/chef/ai'
+import { sampleFor } from '../../lib/chef/samples'
 import { readTask } from '../../lib/chef/tripo'
 import { groupByDay } from '../../lib/chef/types'
 
@@ -91,5 +92,30 @@ describe('chef studio 3D builds', () => {
     assert.deepEqual(readTask({ data: { status: 'failed', error_message: 'Image too dark' } }), { status: 'failed', error: 'Image too dark' })
     assert.equal(readTask({ data: { status: 'cancelled' } }).status, 'failed')
     assert.match((readTask({ data: { status: 'success', files_expired: true } }) as { error: string }).error, /7 days/)
+  })
+})
+
+describe('the free stand-ins', () => {
+  it('give a burger the burger and everything else the default plate', () => {
+    assert.equal(sampleFor('A beef burger with cheddar'), 'burger')
+    assert.equal(sampleFor('Classic Cheeseburger'), 'burger')
+    assert.equal(sampleFor('Seared duck, celeriac'), 'classic')
+  })
+
+  it('draw the burger photo for a burger, hand a change back its own picture, and never call OpenAI', async () => {
+    const was = { key: process.env.OPENAI_API_KEY, provider: process.env.CHEF_AI_PROVIDER }
+    delete process.env.OPENAI_API_KEY
+    delete process.env.CHEF_AI_PROVIDER
+    try {
+      const burger = await makeImage('a burger', [], 'u')
+      assert.equal(burger.mime, 'image/webp')
+      assert.equal(Buffer.from(burger.bytes.subarray(8, 12)).toString(), 'WEBP')
+      assert.equal((await makeImage('a tart', [], 'u')).mime, 'image/png')
+      const previous = { bytes: new Uint8Array([1, 2, 3]), mime: 'image/png' as const }
+      assert.equal((await makeImage('add cheese', [previous], 'u')).bytes, previous.bytes)
+    } finally {
+      if (was.key !== undefined) process.env.OPENAI_API_KEY = was.key
+      if (was.provider !== undefined) process.env.CHEF_AI_PROVIDER = was.provider
+    }
   })
 })

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { compressGlb } from './compress'
-import { checkModel, downloadModel, startModel, TripoError } from './tripo'
+import { checkModel, downloadModel, startModel, TripoError, usingTripo } from './tripo'
 
 // Turning an approved dish image into a stored 3D model. Every write is the server's (service key) and is
 // conditional on the version's current status, so a double click or two polls at once cannot start a second
@@ -25,7 +25,9 @@ export async function startBuild(svc: SupabaseClient, v: VersionRow): Promise<bo
   try {
     const link = await svc.storage.from('images').createSignedUrl(v.image_path as string, 15 * 60)
     if (link.error) throw link.error
-    const task = await startModel(link.data.signedUrl)
+    // The free stand-in picks its sample model from the dish's title; the real service never sees it.
+    const hint = usingTripo() ? '' : ((await svc.from('dishes').select('title').eq('id', v.dish_id).maybeSingle()).data?.title ?? '')
+    const task = await startModel(link.data.signedUrl, hint)
     await svc.from('versions').update({ tripo_task_id: task }).eq('id', v.id).eq('status', 'generating')
   } catch (error) {
     await fail(svc, v.id, error instanceof TripoError ? error.message : 'The 3D service could not be reached. Try again.')

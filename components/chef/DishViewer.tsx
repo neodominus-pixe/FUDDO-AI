@@ -105,11 +105,13 @@ export default function DishViewer({ url, transform }: { url: string; transform:
       {/* The colour shift is a hue rotation of what is drawn; the neutral background and plate barely change. */}
       <div ref={box} className="h-full w-full [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full" style={{ filter: t.hue ? `hue-rotate(${t.hue}deg)` : undefined }} />
       {state === 'loading' ? (
-        <p role="status" className="absolute inset-0 m-auto h-fit text-center text-sm text-neutral-300">
-          Loading the 3D model…
-        </p>
+        // A plate-shaped placeholder, the size of what is coming, until the model has loaded.
+        <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+          <div className="h-28 w-64 max-w-[70%] rounded-[50%] bg-ink/10 motion-safe:animate-pulse" aria-hidden="true" />
+          <p className="text-sm text-muted">Loading the 3D model…</p>
+        </div>
       ) : state === 'failed' ? (
-        <p role="alert" className="absolute inset-0 m-auto h-fit text-center text-sm text-red-300">
+        <p role="alert" className="absolute inset-0 m-auto h-fit text-center text-sm text-danger">
           The 3D model could not be loaded. Refresh to try again.
         </p>
       ) : null}

@@ -112,7 +112,7 @@ export const POST = route(async (req: NextRequest) => {
   }
   if (photo) references.push(photo)
 
-  if (usingOpenAI()) await generationQuota(uid).beforePaid?.()
+  if (usingOpenAI()) await generationQuota(uid).beforePaid()
   let picture: Picture
   try {
     picture = await makeImage(imagePrompt(decision, references.length > 0), references, uid)

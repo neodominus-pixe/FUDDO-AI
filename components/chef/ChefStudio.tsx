@@ -2,17 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import ThemeToggle from '@/components/ThemeToggle'
+import AccountMenu from '@/components/AccountMenu'
 import DishViewer from '@/components/chef/DishViewer'
 import { DEFAULT_TRANSFORM, groupByDay, type Dish, type Transform, type Version } from '@/lib/chef/types'
 import { ROLE_LABELS, type Role } from '@/lib/roles'
 
 // The chef studio: history on the left, the chat in the middle, the dish and its versions on the right.
 // Below 1024px the history becomes a drawer and the chat and the 3D view share the screen as two tabs.
-//
-// shortcut: building the 3D model, approval and whole-dish edits reach the server in phases 4 to 6; until then
-// approval and the edit sliders change only what this page shows.
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PHOTO_MAX_BYTES = 12 * 1024 * 1024
@@ -61,8 +57,10 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
   // Edits show at once and are saved a moment after the last slider move (one request per version, not per pixel).
   const saves = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
   function editVersion(v: Version, transform: Transform) {
     updateVersion(v.id, { transform })
+    setSaveState('saving')
     clearTimeout(saves.current.get(v.id))
     saves.current.set(
       v.id,
@@ -74,6 +72,7 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
           body: JSON.stringify({ transform }),
         }).catch(() => null)
         setSaveError(res?.ok ? null : 'Your edits could not be saved. Check your connection and move a slider again.')
+        setSaveState(res?.ok ? 'saved' : 'idle')
       }, 600),
     )
   }
@@ -207,12 +206,16 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
           <DishPanel
             versions={dish.versions}
             version={version}
-            onPick={(v) => setVersionPick((p) => ({ ...p, [dish.id]: v.id }))}
+            onPick={(v) => {
+              setVersionPick((p) => ({ ...p, [dish.id]: v.id }))
+              setSaveState('idle')
+            }}
             onApprove={approve}
             onTransform={editVersion}
             onBuild={build}
             progress={progress[version.id]}
             buildError={buildError ?? saveError ?? approveError}
+            saveState={saveState}
           />
         ) : (
           <p className="m-auto max-w-xs p-8 text-center text-sm text-muted">
@@ -243,28 +246,18 @@ function History({
   onNew: () => void
   onOpen: (id: string) => void
 }) {
-  const router = useRouter()
-  const [signingOut, setSigningOut] = useState(false)
   const groups = useMemo(() => groupByDay(dishes), [dishes])
-
-  async function signOut() {
-    setSigningOut(true)
-    const res = await fetch('/api/auth/signout', { method: 'POST' }).catch(() => null)
-    if (!res?.ok) return setSigningOut(false)
-    router.push('/auth')
-    router.refresh()
-  }
 
   return (
     <aside
-      className={`${open ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col gap-4 bg-neutral-950 p-4 text-neutral-100 lg:static lg:z-auto lg:flex lg:w-auto`}
+      className={`${open ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col gap-4 border-r border-rule bg-sunken p-4 text-ink lg:static lg:z-auto lg:flex lg:w-auto`}
       aria-label="Dishes"
     >
       <div className="flex items-center justify-between">
         <Link href="/" className="text-lg font-extrabold tracking-tight">
           FUDDO <span className="text-brand">AI</span>
         </Link>
-        <button type="button" onClick={onClose} className="btn btn-ghost btn-sm text-neutral-300 lg:hidden" aria-label="Close dishes">
+        <button type="button" onClick={onClose} className="btn btn-ghost btn-sm lg:hidden" aria-label="Close dishes">
           Close
         </button>
       </div>
@@ -276,7 +269,7 @@ function History({
       <nav className="-mx-1 flex-1 overflow-y-auto px-1" aria-label="Your dishes">
         {groups.map((group) => (
           <div key={group.label} className="mb-4">
-            <h2 className="mb-1 px-2 text-xs text-neutral-400">{group.label}</h2>
+            <h2 className="mb-1 px-2 text-xs text-muted">{group.label}</h2>
             <ul className="space-y-1">
               {group.dishes.map((d) => {
                 const title = dishes.find((x) => x.id === d.id)?.title ?? ''
@@ -286,7 +279,7 @@ function History({
                       type="button"
                       onClick={() => onOpen(d.id)}
                       aria-current={d.id === current ? 'page' : undefined}
-                      className="w-full truncate rounded-md px-2 py-2.5 text-left text-sm text-neutral-200 hover:bg-neutral-800 aria-[current=page]:bg-neutral-800 aria-[current=page]:text-white"
+                      className="min-h-11 w-full truncate rounded-md px-2 py-2.5 text-left text-sm text-ink hover:bg-raised active:bg-rule aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:shadow-[inset_2px_0_0_var(--brand)] focus-visible:outline-2 focus-visible:outline-brand"
                     >
                       {title}
                     </button>
@@ -296,24 +289,11 @@ function History({
             </ul>
           </div>
         ))}
-        {dishes.length === 0 ? <p className="px-2 text-sm text-neutral-400">No dishes yet.</p> : null}
+        {dishes.length === 0 ? <p className="px-2 text-sm text-muted">No dishes yet. Your first one appears here.</p> : null}
       </nav>
 
-      <div className="space-y-2 border-t border-neutral-800 pt-3">
-        <ThemeToggle />
-        {role === 'admin' ? (
-          <Link href="/admin" className="block text-sm text-neutral-300 underline underline-offset-4 hover:text-white">
-            Admin panel
-          </Link>
-        ) : null}
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="min-w-0 truncate">
-            <span className="text-neutral-100">{name}</span> <span className="text-neutral-400">· {ROLE_LABELS[role]}</span>
-          </span>
-          <button type="button" onClick={signOut} disabled={signingOut} className="shrink-0 text-neutral-300 underline underline-offset-4 hover:text-white disabled:opacity-60">
-            {signingOut ? 'Signing out…' : 'Sign out'}
-          </button>
-        </div>
+      <div className="border-t border-rule pt-3">
+        <AccountMenu name={name} detail={ROLE_LABELS[role]} links={role === 'admin' ? [{ href: '/admin', label: 'Admin panel' }] : []} placement="up" block />
       </div>
     </aside>
   )
@@ -495,7 +475,7 @@ function ImageCard({
         <>
           <p className="text-xs text-muted">Check the image before spending 3D credits.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => onBuild?.(version)} disabled={!onBuild} title={onBuild ? undefined : 'Building 3D models arrives in phase 4'} className="btn btn-primary btn-sm">
+            <button type="button" onClick={() => onBuild?.(version)} className="btn btn-primary btn-sm">
               Build 3D model
             </button>
             <button type="button" onClick={onChange} className="btn btn-secondary btn-sm">
@@ -512,7 +492,7 @@ function ImageCard({
           <p className="text-xs text-danger" role="alert">
             {version.error ?? 'The 3D model could not be built.'}
           </p>
-          <button type="button" onClick={() => onBuild?.(version)} disabled={!onBuild} title={onBuild ? undefined : 'Building 3D models arrives in phase 4'} className="btn btn-secondary btn-sm">
+          <button type="button" onClick={() => onBuild?.(version)} className="btn btn-secondary btn-sm">
             Try again
           </button>
         </div>
@@ -525,6 +505,9 @@ function ImageCard({
   )
 }
 
+const versionState = (v: Version) =>
+  v.approvedAt ? 'Approved' : v.status === 'ready' ? '3D ready' : v.status === 'generating' ? 'Building' : v.status === 'failed' ? 'Failed' : 'Image only'
+
 function DishPanel({
   versions,
   version,
@@ -534,6 +517,7 @@ function DishPanel({
   onTransform,
   progress,
   buildError,
+  saveState,
 }: {
   versions: Version[]
   version: Version
@@ -543,67 +527,85 @@ function DishPanel({
   onTransform: (v: Version, t: Transform) => void
   progress?: number
   buildError?: string | null
+  saveState: 'idle' | 'saving' | 'saved'
 }) {
   const t = { ...DEFAULT_TRANSFORM, ...version.transform }
   const set = (change: Transform) => onTransform(version, { ...version.transform, ...change })
-  const canApprove = version.status === 'ready'
+  const ready = version.status === 'ready'
+  const edited = Object.keys(version.transform).length > 0
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
+      {/* The versions of this dish, oldest first: the picture, the number and where it stands. */}
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Versions">
+        {versions.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            onClick={() => onPick(v)}
+            aria-pressed={v.id === version.id}
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-rule bg-raised p-1.5 pr-3 text-left hover:border-rule-strong active:bg-sunken aria-pressed:border-brand aria-pressed:shadow-[0_0_0_1px_var(--brand)] focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            {v.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={v.image} alt="" className="size-10 rounded-md bg-stage object-cover" />
+            ) : (
+              <span className="size-10 rounded-md bg-stage" aria-hidden="true" />
+            )}
+            <span>
+              <span className="block text-sm font-medium">V{v.number}</span>
+              <span className={`block text-xs ${v.approvedAt ? 'text-approved' : v.status === 'failed' ? 'text-danger' : 'text-muted'}`}>{versionState(v)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Versions">
-          {versions.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              onClick={() => onPick(v)}
-              aria-pressed={v.id === version.id}
-              className={`btn btn-sm ${v.id === version.id ? 'btn-primary' : 'btn-secondary'}`}
-              title={v.approvedAt ? 'Approved' : undefined}
-            >
-              V{v.number}
-              {v.approvedAt ? <span aria-label="approved"> ✓</span> : null}
-            </button>
-          ))}
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold">Version {version.number}</h2>
+          <p className="text-sm text-muted">
+            {version.approvedAt ? 'Approved: consultants can see it.' : ready ? 'Ready for your approval.' : 'Build the 3D model to approve it.'}
+          </p>
         </div>
         <button
           type="button"
           onClick={() => onApprove(version)}
-          disabled={!canApprove}
-          title={canApprove ? undefined : 'Build the 3D model first'}
-          className="btn btn-md bg-neutral-950 text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={!ready}
+          className={`btn btn-md disabled:cursor-not-allowed disabled:opacity-40 ${version.approvedAt ? 'btn-secondary' : 'btn-approve'}`}
         >
-          {version.approvedAt ? `Unapprove V${version.number}` : `Approve V${version.number} for consultants`}
+          {version.approvedAt ? 'Withdraw approval' : `Approve V${version.number} for consultants`}
         </button>
       </div>
 
-      <div className="relative aspect-square max-h-[64vh] w-full overflow-hidden rounded-xl bg-neutral-900 lg:aspect-auto lg:min-h-[360px] lg:flex-1">
-        {version.status === 'ready' && version.model ? (
+      <div className="relative aspect-square max-h-[64vh] w-full overflow-hidden rounded-xl border border-rule bg-stage lg:aspect-auto lg:min-h-[360px] lg:flex-1">
+        {ready && version.model ? (
           <>
             <DishViewer key={version.id} url={version.model} transform={version.transform} />
-            <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-neutral-300">Drag to orbit, scroll to zoom</p>
+            <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-muted">Drag to turn it, scroll to zoom</p>
           </>
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-neutral-200">
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm">
             {version.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={version.image} alt={`Dish image, version ${version.number}`} className={`max-h-[60%] rounded-lg object-contain ${version.status === 'generating' ? 'opacity-50' : ''}`} />
             ) : null}
             {version.status === 'image_ready' ? (
               <>
-                <p>Approve the image to build the 3D model.</p>
-                <button type="button" onClick={() => onBuild?.(version)} disabled={!onBuild} title={onBuild ? undefined : 'Building 3D models arrives in phase 4'} className="btn btn-primary btn-sm">
+                <p className="text-muted">Happy with the picture? Build the 3D model from it.</p>
+                <button type="button" onClick={() => onBuild?.(version)} className="btn btn-primary btn-sm">
                   Build 3D model
                 </button>
               </>
             ) : version.status === 'generating' ? (
-              <p role="status">{buildingText(progress)}</p>
+              <p role="status" className="text-muted">
+                {buildingText(progress)}
+              </p>
             ) : (
               <>
-                <p role="alert" className="text-red-300">
+                <p role="alert" className="text-danger">
                   {version.error ?? 'The 3D model could not be built.'}
                 </p>
-                <button type="button" onClick={() => onBuild?.(version)} disabled={!onBuild} title={onBuild ? undefined : 'Building 3D models arrives in phase 4'} className="btn btn-secondary btn-sm">
+                <button type="button" onClick={() => onBuild?.(version)} className="btn btn-secondary btn-sm">
                   Try again
                 </button>
               </>
@@ -617,17 +619,21 @@ function DishPanel({
           {buildError}
         </p>
       ) : null}
-      {version.status === 'ready' && version.modelCostUsd != null ? (
-        <p className="text-xs text-muted">3D model cost: ${version.modelCostUsd.toFixed(2)}</p>
-      ) : null}
-      <fieldset className="grid gap-4 rounded-xl border border-rule bg-raised p-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3" disabled={version.status !== 'ready'}>
-        <legend className="sr-only">Whole-dish edits</legend>
+
+      <fieldset className="grid gap-4 rounded-xl border border-rule bg-raised p-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3" disabled={!ready}>
+        <legend className="sr-only">Adjust the dish</legend>
         <Slider label="Size" value={t.scale} min={0.5} max={1.5} step={0.05} show={(v) => `${Math.round(v * 100)}%`} onChange={(scale) => set({ scale })} />
-        <Slider label="Rotate" value={t.rotation} min={-180} max={180} step={5} show={(v) => `${v}°`} onChange={(rotation) => set({ rotation })} />
+        <Slider label="Turn" value={t.rotation} min={-180} max={180} step={5} show={(v) => `${v}°`} onChange={(rotation) => set({ rotation })} />
         <Slider label="Color shift" value={t.hue} min={-180} max={180} step={5} show={(v) => `${v}°`} onChange={(hue) => set({ hue })} />
-        <button type="button" onClick={() => onTransform(version, {})} className="btn btn-secondary btn-sm w-fit disabled:opacity-50">
-          Reset edits
-        </button>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-3 lg:col-span-1 xl:col-span-3">
+          <button type="button" onClick={() => onTransform(version, {})} disabled={!edited} className="btn btn-secondary btn-sm disabled:opacity-50">
+            Reset edits
+          </button>
+          <span className="text-xs text-muted" role="status">
+            {!ready ? 'Adjustments unlock when the 3D model is ready.' : saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : ''}
+          </span>
+          {ready && version.modelCostUsd != null ? <span className="ml-auto text-xs text-muted">3D model cost: ${version.modelCostUsd.toFixed(2)}</span> : null}
+        </div>
       </fieldset>
     </div>
   )
