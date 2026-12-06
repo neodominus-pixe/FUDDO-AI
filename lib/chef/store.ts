@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Dish, Message, Version } from './types'
+import type { Dish, LibraryItem, Message, Version } from './types'
 
 // Reading dishes for the studio. Every query runs as the signed-in chef, so Row Level Security decides what comes
 // back; files come back as short-lived signed links because the buckets are private.
@@ -70,4 +70,31 @@ async function links(sb: SupabaseClient, bucket: string, paths: Array<string | n
   const { data, error } = await sb.storage.from(bucket).createSignedUrls(wanted, LINK_SECONDS)
   if (error) throw error
   return Object.fromEntries(data.flatMap((l) => (l.signedUrl && l.path ? [[l.path, l.signedUrl] as const] : [])))
+}
+
+type LibraryRow = {
+  id: string; number: number; image_path: string | null; model_path: string | null
+  transform: Version['transform']; approved_at: string; dishes: { title: string } | null
+}
+
+/** Every approved version, newest approval first, with this consultant's picks marked. Run as the consultant. */
+export async function listLibrary(sb: SupabaseClient): Promise<LibraryItem[]> {
+  const [versions, picks] = await Promise.all([
+    sb.from('versions').select('id, number, image_path, model_path, transform, approved_at, dishes(title)').not('approved_at', 'is', null).order('approved_at', { ascending: false }).limit(200),
+    sb.from('picks').select('version_id'),
+  ])
+  for (const r of [versions, picks]) if (r.error) throw r.error
+  const v = versions.data as unknown as LibraryRow[]
+  const picked = new Set((picks.data as { version_id: string }[]).map((p) => p.version_id))
+  const [images, models] = await Promise.all([links(sb, 'images', v.map((x) => x.image_path)), links(sb, 'models', v.map((x) => x.model_path))])
+  return v.map((x) => ({
+    versionId: x.id,
+    title: x.dishes?.title ?? 'Dish',
+    number: x.number,
+    image: x.image_path ? images[x.image_path] ?? null : null,
+    model: x.model_path ? models[x.model_path] ?? null : null,
+    transform: x.transform ?? {},
+    approvedAt: x.approved_at,
+    picked: picked.has(x.id),
+  }))
 }

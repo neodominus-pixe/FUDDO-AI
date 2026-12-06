@@ -56,11 +56,17 @@ export const POST = route(async (req: NextRequest) => {
   // The dish this message continues, if any, and its latest version (whose image a change edits).
   const current = dishId ? await getDish(sb, dishId.data) : null
   if (dishId && !current) return apiError('Dish not found.', 404)
+  type Base = { id: string; number: number; image_path: string | null }
   const latest = current
-    ? ((await sb.from('versions').select('id, number, image_path').eq('dish_id', current.id).order('number', { ascending: false }).limit(1).maybeSingle()).data as
-        | { id: string; number: number; image_path: string | null }
-        | null)
+    ? ((await sb.from('versions').select('id, number, image_path').eq('dish_id', current.id).order('number', { ascending: false }).limit(1).maybeSingle()).data as Base | null)
     : null
+  // A change continues from the version the chef is looking at (any of them), not always the newest.
+  const fromField = form.get('versionId')
+  const from = z.uuid().safeParse(fromField)
+  const base =
+    current && from.success && from.data !== latest?.id
+      ? (((await sb.from('versions').select('id, number, image_path').eq('dish_id', current.id).eq('id', from.data).maybeSingle()).data as Base | null) ?? latest)
+      : latest
 
   const history = current?.messages.map((m) => ({ sender: m.sender, text: m.text })) ?? []
   const decision = await decide(history, text, { hasImage: Boolean(latest?.image_path), hasPhoto: Boolean(photo) })
@@ -73,7 +79,7 @@ export const POST = route(async (req: NextRequest) => {
     if (created.error) throw created.error
     dish = { id: created.data.id, title, updatedAt: '', messages: [], versions: [] }
   }
-  const editing = decision.action === 'change' && dish.id === current?.id ? latest : null
+  const editing = decision.action === 'change' && dish.id === current?.id ? base : null
 
   let photoPath: string | null = null
   if (photo) {
@@ -118,7 +124,8 @@ export const POST = route(async (req: NextRequest) => {
     return apiSuccess({ dish: await getDish(sb, dish.id) })
   }
 
-  const number = editing ? editing.number + 1 : dish.id === current?.id && latest ? latest.number + 1 : 1
+  // The new version is always numbered after the newest one, even when it continues from an older version.
+  const number = dish.id === current?.id && latest ? latest.number + 1 : 1
   const imagePath = `${uid}/${dish.id}/v${number}-${crypto.randomUUID()}.${EXT[picture.mime]}`
   const stored = await svc.storage.from('images').upload(imagePath, picture.bytes, { contentType: picture.mime })
   if (stored.error) throw stored.error

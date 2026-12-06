@@ -14,8 +14,7 @@ export const dynamic = 'force-dynamic'
 export default async function ChefPage() {
   const user = await currentUser()
   if (!user) redirect('/auth?next=/chef')
-  // Consultants get the library of approved dishes (phase 6); until then, the home page.
-  if (user.role !== 'chef') redirect('/')
+  if (user.role !== 'chef') redirect(user.role === 'consultant' ? '/library' : '/')
 
   // The sidebar lists every dish; the newest one opens with its whole chat.
   const sb = await userClient()

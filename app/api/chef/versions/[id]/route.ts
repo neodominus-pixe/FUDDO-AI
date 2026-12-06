@@ -12,7 +12,8 @@ import { enforceRate } from '@/lib/quota'
 
 export const maxDuration = 120 // downloading and storing a finished model
 
-// The chef's whole-dish edits. Stored in versions.transform, so no new model file is made; {} is "reset".
+// The chef's changes to a version: whole-dish edits (stored in versions.transform, so no new model file is made;
+// {} is "reset") or approving and unapproving it for consultants.
 const Edits = z.strictObject({
   scale: z.number().min(0.5).max(1.5).optional(),
   rotation: z.number().min(-180).max(180).optional(),
@@ -26,15 +27,18 @@ export const PATCH = route(async (req: NextRequest, { params }: { params: Promis
 
   const id = z.uuid().safeParse((await params).id)
   const body = await req.json().catch(() => null)
-  const edits = z.object({ transform: Edits }).safeParse(body)
-  if (!id.success || !edits.success) return apiError('Those edits are not valid.', 400)
+  const change = z.union([z.strictObject({ transform: Edits }), z.strictObject({ approved: z.boolean() })]).safeParse(body)
+  if (!id.success || !change.success) return apiError('Those edits are not valid.', 400)
 
-  // As the signed-in chef: row-level security lets them change only the edits of their own versions.
+  // As the signed-in chef: row-level security lets them change only the edits and approval of their own versions,
+  // and the database refuses to approve a version whose 3D model is not finished.
   const sb = await userClient()
-  const done = await sb.from('versions').update({ transform: edits.data.transform }).eq('id', id.data).select('id')
+  const set = 'transform' in change.data ? { transform: change.data.transform } : { approved_at: change.data.approved ? new Date().toISOString() : null }
+  const done = await sb.from('versions').update(set).eq('id', id.data).select('id, approved_at')
+  if (done.error?.code === '23514') return apiError('Build the 3D model before approving this version.', 409)
   if (done.error) throw done.error
   if (done.data.length === 0) return apiError('Version not found.', 404)
-  return apiSuccess({ transform: edits.data.transform })
+  return apiSuccess({ approvedAt: done.data[0].approved_at })
 })
 
 export const GET = route(async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {

@@ -698,7 +698,7 @@ suite('response hardening', () => {
 })
 
 suite('chef studio page', () => {
-  it('sends visitors to sign in, consultants away, and opens for chefs', async () => {
+  it('sends visitors to sign in, consultants to the library, and opens for chefs', async () => {
     const visitor = await new Session().get('/chef')
     assert.equal(visitor.status, 307)
     assert.match(visitor.headers.get('location') ?? '', /\/auth\?next=\/chef$/)
@@ -712,7 +712,7 @@ suite('chef studio page', () => {
     assert.equal((await service().from('profiles').update({ role: 'consultant' }).eq('id', id)).error, null)
     const away = await consultant.get('/chef')
     assert.equal(away.status, 307)
-    assert.equal(new URL(away.headers.get('location') ?? '', BASE).pathname, '/')
+    assert.equal(new URL(away.headers.get('location') ?? '', BASE).pathname, '/library')
   })
 })
 
@@ -834,5 +834,68 @@ suite('chef studio 3D builds', () => {
     assert.equal((await other.post(`/api/chef/versions/${v.id}/build`, {})).status, 404)
     assert.equal((await other.get(`/api/chef/versions/${v.id}`)).status, 404)
     assert.equal((await new Session().post(`/api/chef/versions/${v.id}/build`, {})).status, 401)
+  })
+})
+
+suite('chef studio approval and library', () => {
+  const chat = (s: Session, text: string, extra: { dishId?: string; versionId?: string } = {}) => {
+    const form = new FormData()
+    form.set('text', text)
+    if (extra.dishId) form.set('dishId', extra.dishId)
+    if (extra.versionId) form.set('versionId', extra.versionId)
+    return s.request('/api/chef/chat', { method: 'POST', body: form })
+  }
+  const build = async (s: Session, versionId: string) => {
+    await s.post(`/api/chef/versions/${versionId}/build`, {})
+    let r = await s.get(`/api/chef/versions/${versionId}`)
+    for (let i = 0; i < 10 && r.data.dish.versions.find((v: { id: string }) => v.id === versionId).status === 'generating'; i++) r = await s.get(`/api/chef/versions/${versionId}`)
+    return r.data.dish
+  }
+  const consultant = async () => {
+    const { s, id } = await signUp('Library Consultant')
+    await service().from('profiles').update({ role: 'consultant' }).eq('id', id)
+    return s
+  }
+
+  it('continues a change from any version, numbering it after the newest', async () => {
+    const { s } = await signUp('Branch Chef')
+    const dish = (await chat(s, 'A beef burger')).data.dish
+    const v1 = dish.versions[0]
+    assert.equal((await chat(s, 'Add more cheese', { dishId: dish.id })).data.dish.versions.length, 2)
+    const third = (await chat(s, 'Add more tomato', { dishId: dish.id, versionId: v1.id })).data.dish.versions
+    assert.equal(third.length, 3)
+    assert.equal(third[2].number, 3)
+    assert.equal(third[2].parentId, v1.id, 'built on V1, not on V2')
+  })
+
+  it('saves approval, refuses it before the 3D model exists, and shows approved dishes only to consultants', async () => {
+    const { s } = await signUp('Approving Chef')
+    const approved = (await chat(s, 'An approved tart')).data.dish
+    const waiting = (await chat(s, 'A waiting soup')).data.dish
+    const patch = (id: string, approved: boolean) => s.patch(`/api/chef/versions/${id}`, { approved })
+
+    assert.equal((await patch(approved.versions[0].id, true)).status, 409, 'no model yet')
+    await build(s, approved.versions[0].id)
+    const done = await patch(approved.versions[0].id, true)
+    assert.equal(done.status, 200)
+    assert.ok(done.data.approvedAt)
+    assert.ok((await s.get(`/api/chef/dishes/${approved.id}`)).data.dish.versions[0].approvedAt, 'still approved after a reload')
+
+    const c = await consultant()
+    const page = await c.get('/library')
+    assert.equal(page.status, 200)
+    assert.ok(page.text.includes('An approved tart'), 'the approved dish is listed')
+    assert.ok(!page.text.includes('A waiting soup'), 'an unapproved dish is not')
+    assert.equal((await c.get('/chef')).status, 307, 'a consultant is sent to the library')
+
+    const pick = (m: 'post' | 'delete', versionId: string) => (m === 'post' ? c.post('/api/library/picks', { versionId }) : c.request('/api/library/picks', { method: 'DELETE', json: { versionId } }))
+    assert.equal((await pick('post', approved.versions[0].id)).status, 200)
+    assert.equal((await pick('post', approved.versions[0].id)).status, 200, 'picking twice is fine')
+    assert.equal((await pick('post', waiting.versions[0].id)).status, 404, 'an unapproved dish cannot be picked')
+    assert.equal((await pick('delete', approved.versions[0].id)).status, 200)
+    assert.equal((await s.post('/api/library/picks', { versionId: approved.versions[0].id })).status, 403, 'a chef cannot pick')
+
+    assert.equal((await patch(approved.versions[0].id, false)).status, 200)
+    assert.ok(!(await c.get('/library')).text.includes('An approved tart'), 'taking approval back removes it from the library')
   })
 })

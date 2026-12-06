@@ -17,8 +17,6 @@ import { ROLE_LABELS, type Role } from '@/lib/roles'
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PHOTO_MAX_BYTES = 12 * 1024 * 1024
 
-const now = () => new Date().toISOString()
-
 /** A new dish before its first message: the server creates it when that message is sent. */
 const DRAFT: Dish = { id: '', title: 'New dish', updatedAt: '', messages: [], versions: [] }
 
@@ -80,6 +78,20 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
     )
   }
 
+  // Approving (or taking approval back) is saved on the server; the page shows what the server says.
+  const [approveError, setApproveError] = useState<string | null>(null)
+  async function approve(v: Version) {
+    setApproveError(null)
+    const res = await fetch(`/api/chef/versions/${v.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approved: !v.approvedAt }),
+    }).catch(() => null)
+    const body = await res?.json().catch(() => null)
+    if (!res?.ok) return setApproveError(body?.error ?? 'Could not change the approval. Try again.')
+    updateVersion(v.id, { approvedAt: body.approvedAt ?? null })
+  }
+
   const replaceDish = (d: Dish) => setDishes((all) => all.map((x) => (x.id === d.id ? d : x)))
 
   // "Build 3D model": the server starts the Tripo task (once, however often it is clicked) and the poll below follows it.
@@ -120,12 +132,15 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
     form.set('text', text)
     if (photo) form.set('photo', photo)
     if (dishId) form.set('dishId', dishId)
+    if (dishId && version) form.set('versionId', version.id) // a change continues from the version being looked at
     const res = await fetch('/api/chef/chat', { method: 'POST', body: form }).catch(() => null)
     const body = await res?.json().catch(() => null)
     if (!res?.ok || !body?.dish) return body?.error ?? 'Could not reach the studio. Check your connection and try again.'
     const updated: Dish = body.dish
     setDishes((all) => [updated, ...all.filter((d) => d.id !== updated.id)])
     setDishId(updated.id)
+    // Show the newest version again, so a new image appears as soon as it exists.
+    setVersionPick((p) => Object.fromEntries(Object.entries(p).filter(([k]) => k !== updated.id)))
     return null
   }
 
@@ -175,6 +190,8 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
             onSend={send}
             onBuild={build}
             progress={progress}
+            continuing={version && latest && version.id !== latest.id ? version.number : null}
+            onUse={(v) => setVersionPick((p) => ({ ...p, [dish.id]: v.id }))}
             onShowModel={(v) => {
               setVersionPick((p) => ({ ...p, [dish.id]: v.id }))
               setTab('model')
@@ -191,11 +208,11 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
             versions={dish.versions}
             version={version}
             onPick={(v) => setVersionPick((p) => ({ ...p, [dish.id]: v.id }))}
-            onApprove={(v) => updateVersion(v.id, { approvedAt: v.approvedAt ? null : now() })}
+            onApprove={approve}
             onTransform={editVersion}
             onBuild={build}
             progress={progress[version.id]}
-            buildError={buildError ?? saveError}
+            buildError={buildError ?? saveError ?? approveError}
           />
         ) : (
           <p className="m-auto max-w-xs p-8 text-center text-sm text-muted">
@@ -314,12 +331,17 @@ function Chat({
   onSend,
   onBuild,
   progress,
+  continuing,
+  onUse,
   onShowModel,
 }: {
   dish: Dish
   onSend: (text: string, photo: File | null) => Promise<string | null>
   onBuild: (version: Version) => void
   progress: Record<string, number>
+  /** The number of an older version the next change builds on, or null when it builds on the newest. */
+  continuing: number | null
+  onUse: (version: Version) => void
   onShowModel: (version: Version) => void
 }) {
   const [text, setText] = useState('')
@@ -382,7 +404,10 @@ function Chat({
           ) : (
             <div key={m.id} className="space-y-3 text-sm">
               <p>{m.text}</p>
-              {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onBuild={onBuild} progress={progress} onShowModel={onShowModel} onChange={() => input.current?.focus()} /> : null}
+              {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onBuild={onBuild} progress={progress} onShowModel={onShowModel} onChange={() => {
+                    onUse(m.versionId ? dish.versions.find((v) => v.id === m.versionId) ?? dish.versions[0] : dish.versions[0])
+                    input.current?.focus()
+                  }} /> : null}
             </div>
           ),
         )}
@@ -399,6 +424,9 @@ function Chat({
           <p role="alert" className="mb-2 text-sm text-danger">
             {error}
           </p>
+        ) : null}
+        {continuing ? (
+          <p className="mb-2 text-xs text-muted">Your next change builds on V{continuing}, the version you are viewing.</p>
         ) : null}
         {photo ? (
           <div className="mb-2 flex items-center gap-3">

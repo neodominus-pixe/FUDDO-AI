@@ -59,3 +59,16 @@ export function groupByDay(dishes: Pick<Dish, 'id' | 'updatedAt'>[], now = new D
     { label: 'Earlier', dishes: sorted.filter((d) => Date.parse(d.updatedAt) < startOfToday) },
   ].filter((g) => g.dishes.length > 0)
 }
+
+/** An approved version as a consultant sees it in the library. */
+export type LibraryItem = {
+  versionId: string
+  title: string
+  number: number
+  image: string | null
+  model: string | null
+  transform: Transform
+  approvedAt: string
+  /** Whether this consultant has picked it. */
+  picked: boolean
+}
