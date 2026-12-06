@@ -699,20 +699,27 @@ suite('response hardening', () => {
 
 suite('chef studio page', () => {
   it('sends visitors to sign in, consultants to the library, and opens for chefs', async () => {
-    const visitor = await new Session().get('/chef')
+    const visitor = await new Session().get('/studio')
     assert.equal(visitor.status, 307)
-    assert.match(visitor.headers.get('location') ?? '', /\/auth\?next=\/chef$/)
+    assert.match(visitor.headers.get('location') ?? '', /\/auth\?next=(%2F|\/)studio$/)
 
     const { s: chef } = await signUp('Studio Chef')
-    const page = await chef.get('/chef')
+    const page = await chef.get('/studio')
     assert.equal(page.status, 200)
     assert.match(page.text, /New dish/)
 
     const { s: consultant, id } = await signUp('Studio Consultant')
     assert.equal((await service().from('profiles').update({ role: 'consultant' }).eq('id', id)).error, null)
-    const away = await consultant.get('/chef')
+    const away = await consultant.get('/studio')
     assert.equal(away.status, 307)
     assert.equal(new URL(away.headers.get('location') ?? '', BASE).pathname, '/library')
+
+    const { s: admin, id: adminId } = await signUp('Studio Admin')
+    assert.equal((await service().from('profiles').update({ role: 'admin' }).eq('id', adminId)).error, null)
+    assert.equal(new URL((await admin.get('/studio')).headers.get('location') ?? '', BASE).pathname, '/admin', 'an administrator goes to the admin panel')
+
+    const old = await chef.get('/chef')
+    assert.equal(new URL(old.headers.get('location') ?? '', BASE).pathname, '/studio', 'the old /chef address still works')
   })
 })
 
@@ -886,7 +893,7 @@ suite('chef studio approval and library', () => {
     assert.equal(page.status, 200)
     assert.ok(page.text.includes('An approved tart'), 'the approved dish is listed')
     assert.ok(!page.text.includes('A waiting soup'), 'an unapproved dish is not')
-    assert.equal((await c.get('/chef')).status, 307, 'a consultant is sent to the library')
+    assert.equal((await c.get('/studio')).status, 307, 'a consultant is sent to the library')
 
     const pick = (m: 'post' | 'delete', versionId: string) => (m === 'post' ? c.post('/api/library/picks', { versionId }) : c.request('/api/library/picks', { method: 'DELETE', json: { versionId } }))
     assert.equal((await pick('post', approved.versions[0].id)).status, 200)
@@ -898,4 +905,42 @@ suite('chef studio approval and library', () => {
     assert.equal((await patch(approved.versions[0].id, false)).status, 200)
     assert.ok(!(await c.get('/library')).text.includes('An approved tart'), 'taking approval back removes it from the library')
   })
+})
+
+suite('chef studio launch checks', () => {
+  const send = (s: Session, text: string, photo?: Blob) => {
+    const form = new FormData()
+    form.set('text', text)
+    if (photo) form.set('photo', photo, 'photo.png')
+    return s.request('/api/chef/chat', { method: 'POST', body: form })
+  }
+
+  it('accepts a photo alone, a photo with words, and refuses an empty message', async () => {
+    const { s } = await signUp('Input Chef')
+    const photo = new Blob([PNG], { type: 'image/png' })
+    const only = await send(s, '', photo)
+    assert.equal(only.status, 200, only.text)
+    assert.equal(only.data.dish.versions.length, 1)
+    assert.ok(only.data.dish.messages[0].photo, 'the photo is kept on the chef’s message')
+    const both = await send(s, 'A plated dish like this one', photo)
+    assert.equal(both.status, 200, both.text)
+    assert.equal(both.data.dish.versions.length, 1)
+    assert.equal((await send(s, '   ')).status, 400, 'nothing to make a dish from')
+  })
+
+  it('never sends a secret key, or the server’s internal ids, to the browser', async () => {
+    const { s } = await signUp('Secrets Chef')
+    const dish = (await send(s, 'A secret-free soup')).data.dish
+    const page = await s.get('/studio')
+    const scripts = [...new Set([...page.text.matchAll(/\/_next\/static\/[^"'\ ]+\.js/g)].map((m) => m[0]))]
+    assert.ok(scripts.length > 0, 'found the page’s scripts')
+    const code = [page.text, ...(await Promise.all(scripts.map(async (u) => (await fetch(BASE + u)).text())))].join('\n')
+    const secrets = [process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.OPENAI_API_KEY, process.env.TRIPO_API_KEY].filter((v): v is string => Boolean(v))
+    for (const name of ['OPENAI_API_KEY', 'TRIPO_API_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) assert.ok(!code.includes(name), `${name} is not in the browser code`)
+    for (const value of secrets) assert.ok(!code.includes(value), 'a secret value is not in the browser code')
+
+    const json = JSON.stringify((await s.get(`/api/chef/dishes/${dish.id}`)).data)
+    for (const field of ['tripo_task_id', 'image_path', 'model_path', 'chef_id']) assert.ok(!json.includes(field), `${field} is not in the API answer`)
+  })
+
 })

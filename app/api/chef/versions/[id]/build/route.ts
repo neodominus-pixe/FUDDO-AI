@@ -12,7 +12,9 @@ import { enforceRate } from '@/lib/quota'
 // "Build 3D model": hands the version's approved image to Tripo. A double click, or a second tab, finds the version
 // already building and starts nothing new, so a model is never paid for twice.
 
+// Spending limits: a burst cap and a daily cap per chef, so one account cannot run up the Tripo bill.
 const PAID_BUILDS_PER_HOUR = 20
+const PAID_BUILDS_PER_DAY = 60
 
 export const POST = route(async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
   const g = await chefGuard(req)
@@ -33,6 +35,9 @@ export const POST = route(async (req: NextRequest, { params }: { params: Promise
   if (usingTripo() && ['image_ready', 'failed'].includes(v.status)) {
     if (await backend.limiter.hit(`build-hour:${g.user.id}`, PAID_BUILDS_PER_HOUR, 60 * 60_000)) {
       return apiError('You have reached the hourly limit for 3D builds. It resets within the hour.', 429, 'quota', undefined, { 'Retry-After': '3600' })
+    }
+    if (await backend.limiter.hit(`build-day:${g.user.id}`, PAID_BUILDS_PER_DAY, 24 * 60 * 60_000)) {
+      return apiError('You have reached the daily limit for 3D builds. It resets within a day.', 429, 'quota', undefined, { 'Retry-After': '86400' })
     }
   }
   await startBuild(requireService(), v)

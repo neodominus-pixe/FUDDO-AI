@@ -45,4 +45,4 @@ export async function proxy(request: NextRequest) {
   return response
 }
 
-export const config = { matcher: ['/studio/:path*', '/admin/:path*', '/card/:path*'] }
+export const config = { matcher: ['/studio/:path*', '/library/:path*', '/admin/:path*', '/card/:path*'] }

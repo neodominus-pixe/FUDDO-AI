@@ -64,6 +64,8 @@ export async function advanceBuild(svc: SupabaseClient, chefId: string, v: Versi
     const path = `${chefId}/${v.dish_id}/v${v.number}-${crypto.randomUUID()}.glb`
     const up = await svc.storage.from('models').upload(path, bytes, { contentType: 'model/gltf-binary' })
     if (up.error) throw up.error
+    // The cost of every paid build is kept on the version (model_cost_usd) and written to the server log.
+    console.info(`[fuddo] 3D model stored: version ${v.id}, ${bytes.byteLength} bytes, cost ${state.costUsd ?? 'unknown'} USD`)
     // shortcut: two polls finishing at the same moment both upload; only the first one's file is kept in the row.
     await svc
       .from('versions')
