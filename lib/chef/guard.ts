@@ -4,7 +4,9 @@ import { guard } from '@/lib/auth'
 async function roleGuard(request: Request, role: 'chef' | 'consultant', message: string) {
   const g = await guard(request)
   if ('response' in g) return g
-  if (g.user.role !== role) return { response: apiError(message, 403) }
+  // An administrator can use the studio as a chef (the database rules allow it, for their own dishes only).
+  const allowed = g.user.role === role || (role === 'chef' && g.user.role === 'admin')
+  if (!allowed) return { response: apiError(message, 403) }
   return g
 }
 

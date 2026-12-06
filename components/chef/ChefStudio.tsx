@@ -301,6 +301,11 @@ function History({
 
       <div className="space-y-2 border-t border-neutral-800 pt-3">
         <ThemeToggle />
+        {role === 'admin' ? (
+          <Link href="/admin" className="block text-sm text-neutral-300 underline underline-offset-4 hover:text-white">
+            Admin panel
+          </Link>
+        ) : null}
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="min-w-0 truncate">
             <span className="text-neutral-100">{name}</span> <span className="text-neutral-400">· {ROLE_LABELS[role]}</span>

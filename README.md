@@ -167,7 +167,7 @@ node scripts/hero-shot.mjs "Tall stack" --size 1600
 app/                  pages and API routes (thin: validate, call the backend, respond)
   api/                auth, projects, review (public), generate, render, model, upload, admin, card
   auth/  studio/  admin/  review/[shareId]/  card/[id]/
-components/           UI (ComponentList, RefineView, ModelViewer, ReviewClient, …)
+components/           UI (RefineView, ModelViewer, ReviewClient, …)
 lib/
   backend/            the data contract (types.ts) and its Supabase implementation, limiter, cookie policy
   engine/layout/      where things go on the plate: anchors, sauce, separation, plates, elevations

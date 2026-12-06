@@ -14,12 +14,12 @@ export const dynamic = 'force-dynamic'
 export default async function StudioPage() {
   const user = await currentUser()
   if (!user) redirect('/auth?next=/studio')
-  // Consultants browse the library of approved dishes; administrators have their own panel.
-  if (user.role !== 'chef') redirect(user.role === 'consultant' ? '/library' : '/admin')
+  // Consultants browse the library of approved dishes. Chefs and administrators use the studio.
+  if (user.role === 'consultant') redirect('/library')
 
   // The sidebar lists every dish; the newest one opens with its whole chat.
   const sb = await userClient()
-  const dishes = await listDishes(sb)
+  const dishes = await listDishes(sb, user.id)
   const first = dishes[0] ? await getDish(sb, dishes[0].id) : null
   return <ChefStudio name={user.name} role={user.role} initialDishes={first ? [first, ...dishes.slice(1)] : dishes} />
 }

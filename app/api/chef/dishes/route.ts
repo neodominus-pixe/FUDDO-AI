@@ -8,5 +8,5 @@ import { listDishes } from '@/lib/chef/store'
 export const GET = route(async (req: NextRequest) => {
   const g = await chefGuard(req)
   if ('response' in g) return g.response
-  return apiSuccess({ dishes: await listDishes(await userClient()) })
+  return apiSuccess({ dishes: await listDishes(await userClient(), g.user.id) })
 })

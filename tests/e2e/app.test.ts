@@ -716,7 +716,15 @@ suite('chef studio page', () => {
 
     const { s: admin, id: adminId } = await signUp('Studio Admin')
     assert.equal((await service().from('profiles').update({ role: 'admin' }).eq('id', adminId)).error, null)
-    assert.equal(new URL((await admin.get('/studio')).headers.get('location') ?? '', BASE).pathname, '/admin', 'an administrator goes to the admin panel')
+    const adminPage = await admin.get('/studio')
+    assert.equal(adminPage.status, 200, 'an administrator can use the studio')
+    assert.match(adminPage.text, /Admin panel/)
+    const adminForm = new FormData()
+    adminForm.set('text', 'An administrator’s own dish')
+    const made = await admin.request('/api/chef/chat', { method: 'POST', body: adminForm })
+    assert.equal(made.status, 200, made.text)
+    const adminList = (await admin.get('/api/chef/dishes')).data.dishes
+    assert.deepEqual(adminList.map((d: { title: string }) => d.title), ['An administrator’s own dish'], 'the admin’s studio lists only their own dishes, not every chef’s')
 
     const old = await chef.get('/chef')
     assert.equal(new URL(old.headers.get('location') ?? '', BASE).pathname, '/studio', 'the old /chef address still works')

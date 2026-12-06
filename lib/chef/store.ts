@@ -14,8 +14,9 @@ type VersionRow = {
   model_cost_usd: number | string | null
 }
 
-export async function listDishes(sb: SupabaseClient): Promise<Dish[]> {
-  const { data, error } = await sb.from('dishes').select('id, title, updated_at').order('updated_at', { ascending: false }).limit(200)
+/** The signed-in person's own dishes. (An administrator can read everyone's, but their studio lists only their own.) */
+export async function listDishes(sb: SupabaseClient, chefId: string): Promise<Dish[]> {
+  const { data, error } = await sb.from('dishes').select('id, title, updated_at').eq('chef_id', chefId).order('updated_at', { ascending: false }).limit(200)
   if (error) throw error
   return (data as DishRow[]).map((d) => ({ id: d.id, title: d.title, updatedAt: d.updated_at, messages: [], versions: [] }))
 }
