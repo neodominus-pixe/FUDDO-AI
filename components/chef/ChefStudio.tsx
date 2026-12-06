@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import ThemeToggle from '@/components/ThemeToggle'
-import ModelViewer from '@/components/ModelViewer'
-import { DEFAULT_TRANSFORM, groupByDay, type Dish, type Message, type Transform, type Version } from '@/lib/chef/types'
+import DishViewer from '@/components/chef/DishViewer'
+import { DEFAULT_TRANSFORM, groupByDay, type Dish, type Transform, type Version } from '@/lib/chef/types'
 import { ROLE_LABELS, type Role } from '@/lib/roles'
 
 // The chef studio: history on the left, the chat in the middle, the dish and its versions on the right.
@@ -58,6 +58,26 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
     setOpening(false)
     if (!res?.ok || !body?.dish) return setOpenError(body?.error ?? 'Could not open this dish. Check your connection and try again.')
     setDishes((all) => all.map((d) => (d.id === id ? body.dish : d)))
+  }
+
+  // Edits show at once and are saved a moment after the last slider move (one request per version, not per pixel).
+  const saves = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const [saveError, setSaveError] = useState<string | null>(null)
+  function editVersion(v: Version, transform: Transform) {
+    updateVersion(v.id, { transform })
+    clearTimeout(saves.current.get(v.id))
+    saves.current.set(
+      v.id,
+      setTimeout(async () => {
+        saves.current.delete(v.id)
+        const res = await fetch(`/api/chef/versions/${v.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transform }),
+        }).catch(() => null)
+        setSaveError(res?.ok ? null : 'Your edits could not be saved. Check your connection and move a slider again.')
+      }, 600),
+    )
   }
 
   const replaceDish = (d: Dish) => setDishes((all) => all.map((x) => (x.id === d.id ? d : x)))
@@ -172,10 +192,10 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
             version={version}
             onPick={(v) => setVersionPick((p) => ({ ...p, [dish.id]: v.id }))}
             onApprove={(v) => updateVersion(v.id, { approvedAt: v.approvedAt ? null : now() })}
-            onTransform={(v, transform) => updateVersion(v.id, { transform })}
+            onTransform={editVersion}
             onBuild={build}
             progress={progress[version.id]}
-            buildError={buildError}
+            buildError={buildError ?? saveError}
           />
         ) : (
           <p className="m-auto max-w-xs p-8 text-center text-sm text-muted">
@@ -527,7 +547,7 @@ function DishPanel({
       <div className="relative aspect-square max-h-[64vh] w-full overflow-hidden rounded-xl bg-neutral-900 lg:aspect-auto lg:min-h-[360px] lg:flex-1">
         {version.status === 'ready' && version.model ? (
           <>
-            <ModelViewer key={version.id} url={version.model} transparent />
+            <DishViewer key={version.id} url={version.model} transform={version.transform} />
             <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-neutral-300">Drag to orbit, scroll to zoom</p>
           </>
         ) : (

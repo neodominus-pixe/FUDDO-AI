@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { compressGlb } from './compress'
 import { checkModel, downloadModel, startModel, TripoError } from './tripo'
 
 // Turning an approved dish image into a stored 3D model. Every write is the server's (service key) and is
@@ -53,8 +54,13 @@ export async function advanceBuild(svc: SupabaseClient, chefId: string, v: Versi
   }
 
   try {
-    const bytes = await downloadModel(state.modelUrl)
-    if (!GLB_MAGIC.every((b, i) => bytes[i] === b)) throw new TripoError('Tripo returned something that is not a 3D model.')
+    const raw = await downloadModel(state.modelUrl)
+    if (!GLB_MAGIC.every((b, i) => raw[i] === b)) throw new TripoError('Tripo returned something that is not a 3D model.')
+    // A model that cannot be compressed is still stored: a slower first load beats no model.
+    const bytes = await compressGlb(raw).catch((error) => {
+      console.error('[fuddo] compressing the model failed, storing it as it came:', error)
+      return raw
+    })
     const path = `${chefId}/${v.dish_id}/v${v.number}-${crypto.randomUUID()}.glb`
     const up = await svc.storage.from('models').upload(path, bytes, { contentType: 'model/gltf-binary' })
     if (up.error) throw up.error

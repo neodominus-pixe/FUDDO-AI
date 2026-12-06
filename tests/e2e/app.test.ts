@@ -804,6 +804,27 @@ suite('chef studio 3D builds', () => {
     assert.equal(again.data.dish.versions[0].status, 'ready', 'a finished model is not rebuilt')
   })
 
+  it('saves whole-dish edits on the version, keeps them after a reload, and clears them on reset', async () => {
+    const { s } = await signUp('Edit Chef')
+    const form = new FormData()
+    form.set('text', 'A pizza')
+    const dish = (await s.request('/api/chef/chat', { method: 'POST', body: form })).data.dish
+    const v = dish.versions[0]
+    const patch = (transform: unknown) => s.request(`/api/chef/versions/${v.id}`, { method: 'PATCH', json: { transform } })
+    const saved = async () => (await s.get(`/api/chef/dishes/${dish.id}`)).data.dish.versions[0].transform
+
+    const edits = { scale: 1.2, rotation: 45, hue: -30 }
+    assert.equal((await patch(edits)).status, 200)
+    assert.deepEqual(await saved(), edits)
+    assert.equal((await patch({ scale: 9 })).status, 400, 'out of range')
+    assert.equal((await patch({ colour: 1 })).status, 400, 'unknown field')
+    assert.deepEqual(await saved(), edits, 'a refused edit changes nothing')
+    assert.equal((await patch({})).status, 200, 'reset')
+    assert.deepEqual(await saved(), {})
+    const { s: other } = await signUp('Other Edit Chef')
+    assert.equal((await other.request(`/api/chef/versions/${v.id}`, { method: 'PATCH', json: { transform: edits } })).status, 404)
+  })
+
   it('lets only the chef who owns the dish build or follow it', async () => {
     const { s: owner } = await signUp('Owner Chef')
     const form = new FormData()
