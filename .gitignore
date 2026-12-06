@@ -48,3 +48,6 @@ next-env.d.ts
 
 # Supabase CLI scratch files, rewritten on every run
 /supabase/.temp/
+
+# Graphify code graph (local, regenerated with `graphify update .`)
+/graphify-out/

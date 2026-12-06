@@ -29,7 +29,7 @@ suite('authentication', () => {
     const res = await s.post('/api/auth/signup', { name: 'First Chef', email, password: PASSWORD })
     assert.equal(res.status, 201)
     assert.equal(res.data.user.email, email)
-    assert.equal(res.data.user.role, 'user')
+    assert.equal(res.data.user.role, 'chef')
     assert.ok(!JSON.stringify(res.data).includes(PASSWORD))
 
     const auth = s.lastSetCookie.filter((c) => c.startsWith('sb-'))
@@ -585,30 +585,30 @@ suite('administration', () => {
     await service().from('profiles').update({ role: 'admin' }).eq('id', admin.id)
 
     const email = uniqueEmail()
-    const create = await admin.s.post('/api/admin', { action: 'createUser', name: 'Made By Admin', email, role: 'user', password: PASSWORD })
+    const create = await admin.s.post('/api/admin', { action: 'createUser', name: 'Made By Admin', email, role: 'chef', password: PASSWORD })
     assert.equal(create.status, 200, create.text)
     const login = new Session()
     const signedIn = await login.post('/api/auth/signin', { email, password: PASSWORD })
     assert.equal(signedIn.status, 200)
     const targetId = signedIn.data.user.id as string
 
-    assert.equal((await admin.s.post('/api/admin', { action: 'createUser', name: 'Dup', email, role: 'user', password: PASSWORD })).status, 409)
-    assert.equal((await admin.s.post('/api/admin', { action: 'createUser', name: 'Weak', email: uniqueEmail(), role: 'user', password: 'short' })).status, 400)
+    assert.equal((await admin.s.post('/api/admin', { action: 'createUser', name: 'Dup', email, role: 'chef', password: PASSWORD })).status, 409)
+    assert.equal((await admin.s.post('/api/admin', { action: 'createUser', name: 'Weak', email: uniqueEmail(), role: 'chef', password: 'short' })).status, 400)
 
     // Suspending signs them out at once and blocks new sign-ins.
-    const suspend = await admin.s.post('/api/admin', { action: 'updateUser', id: targetId, name: 'Made By Admin', email, role: 'user', disabled: true })
+    const suspend = await admin.s.post('/api/admin', { action: 'updateUser', id: targetId, name: 'Made By Admin', email, role: 'chef', disabled: true })
     assert.equal(suspend.status, 200, suspend.text)
     assert.equal((await login.get('/api/auth/me')).data.user, null)
     assert.equal((await new Session().post('/api/auth/signin', { email, password: PASSWORD })).status, 401)
 
     // Reactivating and changing the password lets the new one in and the old one out.
-    await admin.s.post('/api/admin', { action: 'updateUser', id: targetId, name: 'Made By Admin', email, role: 'user', disabled: false })
+    await admin.s.post('/api/admin', { action: 'updateUser', id: targetId, name: 'Made By Admin', email, role: 'chef', disabled: false })
     assert.equal((await admin.s.post('/api/admin', { action: 'setPassword', id: targetId, password: 'a-brand-new-password-1' })).status, 200)
     assert.equal((await new Session().post('/api/auth/signin', { email, password: PASSWORD })).status, 401)
     assert.equal((await new Session().post('/api/auth/signin', { email, password: 'a-brand-new-password-1' })).status, 200)
 
     // Guard rails.
-    assert.equal((await admin.s.post('/api/admin', { action: 'updateUser', id: admin.id, name: 'Ops Admin', email: admin.email, role: 'user', disabled: false })).status, 400)
+    assert.equal((await admin.s.post('/api/admin', { action: 'updateUser', id: admin.id, name: 'Ops Admin', email: admin.email, role: 'chef', disabled: false })).status, 400)
     assert.equal((await admin.s.post('/api/admin', { action: 'unlockUser', id: targetId })).status, 200)
     assert.equal((await admin.s.post('/api/admin', { action: 'bogus' })).status, 400)
 
@@ -626,7 +626,7 @@ suite('administration', () => {
       const blocked = await new Session().post('/api/auth/signup', { name: 'Late', email: uniqueEmail(), password: PASSWORD })
       assert.equal(blocked.status, 403)
       assert.match(blocked.data.error, /closed/i)
-      const viaAdmin = await admin.s.post('/api/admin', { action: 'createUser', name: 'Invited', email: uniqueEmail(), role: 'user', password: PASSWORD })
+      const viaAdmin = await admin.s.post('/api/admin', { action: 'createUser', name: 'Invited', email: uniqueEmail(), role: 'chef', password: PASSWORD })
       assert.equal(viaAdmin.status, 200, 'an administrator can still add people')
     } finally {
       await admin.s.post('/api/admin', { action: 'settings', registrationOpen: true })

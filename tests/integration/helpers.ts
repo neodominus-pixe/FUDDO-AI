@@ -18,7 +18,7 @@ export const service = (): SupabaseClient => createClient(URL, SERVICE, options)
 export type TestUser = { id: string; email: string; client: SupabaseClient }
 
 /** Creates a confirmed account through the Auth admin API and returns a client signed in as them. */
-export async function makeUser(opts: { role?: 'user' | 'admin'; name?: string } = {}): Promise<TestUser> {
+export async function makeUser(opts: { role?: 'chef' | 'consultant' | 'admin'; name?: string } = {}): Promise<TestUser> {
   const svc = service()
   const email = `t-${randomUUID().slice(0, 8)}@example.test`
   await svc.rpc('allow_registration', { p_email: email }) // lets the account through even if a test closed sign-up
@@ -29,8 +29,8 @@ export async function makeUser(opts: { role?: 'user' | 'admin'; name?: string } 
     user_metadata: { name: opts.name ?? 'Test Chef' },
   })
   if (error || !data.user) throw new Error(`createUser failed: ${error?.message}`)
-  if (opts.role === 'admin') {
-    const { error: e } = await svc.from('profiles').update({ role: 'admin' }).eq('id', data.user.id)
+  if (opts.role && opts.role !== 'chef') {
+    const { error: e } = await svc.from('profiles').update({ role: opts.role }).eq('id', data.user.id)
     if (e) throw new Error(e.message)
   }
   const client = anon()

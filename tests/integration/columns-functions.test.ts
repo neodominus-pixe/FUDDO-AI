@@ -206,7 +206,7 @@ suite('functions for administrators', () => {
     await admin.client.rpc('admin_revoke_sessions', { p_id: user.id })
 
     const d = (await admin.client.rpc('admin_user_detail', { p_id: user.id })).data
-    assert.deepEqual([d.name, d.email, d.role, d.disabled], ['Detail Subject', user.email, 'user', false])
+    assert.deepEqual([d.name, d.email, d.role, d.disabled], ['Detail Subject', user.email, 'chef', false])
     assert.equal(d.projects.length, 1)
     assert.equal(d.projects[0].status, 'awaiting')
     assert.ok(d.recentActions.some((a: { action: string }) => a.action === 'Revoked all sessions'), 'the action is attached to the account it was about')

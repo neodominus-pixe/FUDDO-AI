@@ -18,7 +18,7 @@ suite('accounts', () => {
     const { data, error } = await c.auth.signUp({ email, password: PASSWORD, options: { data: { name: 'Self Promoter', role: 'admin' } } })
     assert.equal(error, null)
     const profile = await svc.from('profiles').select('name, role, disabled').eq('id', data.user!.id).single()
-    assert.equal(profile.data?.role, 'user')
+    assert.equal(profile.data?.role, 'chef')
     assert.equal(profile.data?.name, 'Self Promoter')
     assert.equal(profile.data?.disabled, false)
   })
@@ -30,7 +30,7 @@ suite('accounts', () => {
     const promote = await u.client.from('profiles').update({ role: 'admin' }).eq('id', u.id)
     assert.ok(promote.error, 'role column must not be writable')
     const check = await svc.from('profiles').select('role').eq('id', u.id).single()
-    assert.equal(check.data?.role, 'user')
+    assert.equal(check.data?.role, 'chef')
   })
 
   it('hides other people’s profiles from regular users, and shows them all to an admin', async () => {
@@ -242,7 +242,7 @@ suite('administration', () => {
       ['admin_revoke_sessions', { p_id: other.id }],
       ['admin_clear_attempts', { p_id: other.id }],
       ['admin_set_registration', { p_open: true }],
-      ['admin_check_profile_update', { p_id: other.id, p_role: 'user', p_disabled: false }],
+      ['admin_check_profile_update', { p_id: other.id, p_role: 'chef', p_disabled: false }],
       ['admin_record', { p_action: 'x', p_target: 'y' }],
     ]
     for (const [fn, args] of calls) {
@@ -264,7 +264,7 @@ suite('administration', () => {
   })
 
   it('will not let an admin suspend or demote themselves', async () => {
-    const r = await admin.client.rpc('admin_check_profile_update', { p_id: admin.id, p_role: 'user', p_disabled: false })
+    const r = await admin.client.rpc('admin_check_profile_update', { p_id: admin.id, p_role: 'chef', p_disabled: false })
     assert.equal(codeOf(r.error), 'PT400')
     const s = await admin.client.rpc('admin_check_profile_update', { p_id: admin.id, p_role: 'admin', p_disabled: true })
     assert.equal(codeOf(s.error), 'PT400')
@@ -273,7 +273,7 @@ suite('administration', () => {
   it('never lets two admins demote each other into a workspace with no administrator', async () => {
     const [x, y] = await Promise.all([makeUser({ role: 'admin' }), makeUser({ role: 'admin' })])
     const demote = (by: TestUser, target: TestUser) =>
-      by.client.rpc('admin_apply_profile_update', { p_id: target.id, p_name: 'Demoted', p_email: target.email, p_role: 'user', p_disabled: false })
+      by.client.rpc('admin_apply_profile_update', { p_id: target.id, p_name: 'Demoted', p_email: target.email, p_role: 'chef', p_disabled: false })
     const results = await Promise.all([demote(x, y), demote(y, x)])
     const succeeded = results.filter((r) => r.error === null).length
     assert.equal(succeeded, 1, 'exactly one of the simultaneous demotions may win')
@@ -284,7 +284,7 @@ suite('administration', () => {
   it('applies a role and status change atomically, ends sessions, and audits it', async () => {
     const victim = await makeUser({ name: 'Victim' })
     const apply = await admin.client.rpc('admin_apply_profile_update', {
-      p_id: victim.id, p_name: 'Renamed', p_email: victim.email, p_role: 'user', p_disabled: true,
+      p_id: victim.id, p_name: 'Renamed', p_email: victim.email, p_role: 'chef', p_disabled: true,
     })
     assert.equal(apply.error, null)
     const row = await service().from('profiles').select('name, disabled').eq('id', victim.id).single()

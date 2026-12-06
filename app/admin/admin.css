@@ -254,7 +254,9 @@
   background: var(--accent-soft);
   color: var(--brand-ink);
 }
-.admin-badge.user {
+.admin-badge.user,
+.admin-badge.chef,
+.admin-badge.consultant {
   color: var(--approved);
   background: var(--approved-soft);
 }

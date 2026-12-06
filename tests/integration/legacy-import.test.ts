@@ -87,7 +87,7 @@ suite('legacy import', () => {
       const profiles = await svc.from('profiles').select('id, role, disabled, name').in('id', [byEmail(f.chef).id, byEmail(f.admin).id, byEmail(f.gone).id])
       const p = (email: string) => profiles.data!.find((r) => r.id === byEmail(email).id)!
       assert.equal(p(f.admin).role, 'admin')
-      assert.equal(p(f.chef).role, 'user')
+      assert.equal(p(f.chef).role, 'chef')
       assert.equal(p(f.gone).disabled, true)
       assert.equal(p(f.chef).name, 'Legacy Chef')
 

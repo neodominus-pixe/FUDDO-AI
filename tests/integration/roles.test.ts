@@ -18,16 +18,17 @@ async function addUser(address: string, confirmed: boolean) {
 const roleOf = async (id: string) => (await service().from('profiles').select('role').eq('id', id).single()).data?.role
 const inviteExists = async (address: string) => ((await service().from('role_invites').select('email').eq('email', address)).data?.length ?? 0) > 0
 
-suite('role is a list, defaulting to user', () => {
+suite('role is a list, defaulting to chef', () => {
   it('starts everyone as a user', async () => {
     const u = await makeUser()
-    assert.equal(await roleOf(u.id), 'user')
+    assert.equal(await roleOf(u.id), 'chef')
   })
 
   it('only accepts values from the list', async () => {
     const u = await makeUser()
     const svc = service()
-    assert.ok((await svc.from('profiles').update({ role: 'chef' }).eq('id', u.id)).error, 'chef does not exist yet')
+    assert.ok((await svc.from('profiles').update({ role: 'user' }).eq('id', u.id)).error, 'user was renamed to chef')
+    assert.equal((await svc.from('profiles').update({ role: 'consultant' }).eq('id', u.id)).error, null)
     assert.ok((await svc.from('profiles').update({ role: 'Admin' }).eq('id', u.id)).error, 'case matters')
     assert.ok((await svc.from('profiles').update({ role: 'superuser' }).eq('id', u.id)).error)
     assert.equal((await svc.from('profiles').update({ role: 'admin' }).eq('id', u.id)).error, null)
@@ -37,18 +38,18 @@ suite('role is a list, defaulting to user', () => {
   it('the admin function refuses an unknown role with a clear error, and accepts a real one', async () => {
     const [admin, target] = await Promise.all([makeUser({ role: 'admin' }), makeUser()])
     const args = (role: string) => ({ p_id: target.id, p_name: 'Renamed', p_email: target.email, p_role: role, p_disabled: false })
-    assert.equal(codeOf((await admin.client.rpc('admin_apply_profile_update', args('chef'))).error), 'PT400')
+    assert.equal(codeOf((await admin.client.rpc('admin_apply_profile_update', args('wizard'))).error), 'PT400')
     assert.equal(codeOf((await admin.client.rpc('admin_check_profile_update', { p_id: target.id, p_role: 'nonsense', p_disabled: false })).error), 'PT400')
     assert.equal((await admin.client.rpc('admin_apply_profile_update', args('admin'))).error, null)
     assert.equal(await roleOf(target.id), 'admin')
     const ev = await admin.client.from('admin_events').select('details').eq('target_id', target.id).eq('action', 'Updated account').order('id', { ascending: false }).limit(1).single()
     assert.equal(ev.data?.details.role, 'admin')
-    assert.equal(ev.data?.details.previousRole, 'user')
+    assert.equal(ev.data?.details.previousRole, 'chef')
   })
 
   it('still protects the last administrator and self-demotion, now with the enum', async () => {
     const admin = await makeUser({ role: 'admin' })
-    const demoteSelf = await admin.client.rpc('admin_check_profile_update', { p_id: admin.id, p_role: 'user', p_disabled: false })
+    const demoteSelf = await admin.client.rpc('admin_check_profile_update', { p_id: admin.id, p_role: 'chef', p_disabled: false })
     assert.equal(codeOf(demoteSelf.error), 'PT400')
   })
 
@@ -73,7 +74,7 @@ suite('deciding a role before the person exists', () => {
   })
 
   it('leaves an account without an invite as a user', async () => {
-    assert.equal(await roleOf(await addUser(email('plain'), true)), 'user')
+    assert.equal(await roleOf(await addUser(email('plain'), true)), 'chef')
   })
 
   it('does not give the role to an unconfirmed sign-up, but does the moment the email is confirmed', async () => {
@@ -82,7 +83,7 @@ suite('deciding a role before the person exists', () => {
     await svc.from('role_invites').insert({ email: address, role: 'admin' })
 
     const id = await addUser(address, false)
-    assert.equal(await roleOf(id), 'user', 'nobody can claim an invited address just by typing it')
+    assert.equal(await roleOf(id), 'chef', 'nobody can claim an invited address just by typing it')
     assert.ok(await inviteExists(address), 'the invite waits')
 
     assert.equal((await svc.auth.admin.updateUserById(id, { email_confirm: true })).error, null)
@@ -93,8 +94,8 @@ suite('deciding a role before the person exists', () => {
   it('works for the plain user role too, and ignores invites for other addresses', async () => {
     const mine = email('mine')
     const other = email('other')
-    await service().from('role_invites').insert([{ email: mine, role: 'user' }, { email: other, role: 'admin' }])
-    assert.equal(await roleOf(await addUser(mine, true)), 'user')
+    await service().from('role_invites').insert([{ email: mine, role: 'chef' }, { email: other, role: 'admin' }])
+    assert.equal(await roleOf(await addUser(mine, true)), 'chef')
     assert.ok(await inviteExists(other), 'someone else’s invite is untouched')
     await service().from('role_invites').delete().eq('email', other)
   })
@@ -106,7 +107,7 @@ suite('deciding a role before the person exists', () => {
     for (const client of [u.client, anon()]) {
       assert.equal((await client.from('role_invites').select('email')).data?.length ?? 0, 0, 'cannot read')
       assert.ok((await client.from('role_invites').insert({ email: email('self'), role: 'admin' })).error, 'cannot create')
-      assert.equal((await client.from('role_invites').update({ role: 'user' }).eq('email', address).select()).data?.length ?? 0, 0, 'cannot change')
+      assert.equal((await client.from('role_invites').update({ role: 'chef' }).eq('email', address).select()).data?.length ?? 0, 0, 'cannot change')
       assert.equal((await client.from('role_invites').delete().eq('email', address).select()).data?.length ?? 0, 0, 'cannot delete')
     }
     assert.ok(await inviteExists(address), 'still there')

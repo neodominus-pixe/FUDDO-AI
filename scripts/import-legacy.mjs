@@ -86,7 +86,7 @@ for (const u of oldUsers) {
 
     const { error } = await supabase
       .from('profiles')
-      .update({ role: u.role === 'admin' ? 'admin' : 'user', disabled: Boolean(u.disabled), name: String(u.name).slice(0, 100) })
+      .update({ role: u.role === 'admin' ? 'admin' : 'chef', disabled: Boolean(u.disabled), name: String(u.name).slice(0, 100) })
       .eq('id', id)
     if (error) throw new Error(error.message)
     if (u.disabled) await supabase.auth.admin.updateUserById(id, { ban_duration: '876000h' })
