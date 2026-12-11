@@ -12,8 +12,6 @@ export const ROLE_FILL: Record<string, Hsl> = {
   sauce: [8, 55, 28],
 }
 
-export const SAUCE_HSL: Hsl = [8, 58, 30]
-
 // Colour by what the thing actually is. Hashing the name gave a duck breast and
 // a lemon arbitrary unrelated hues; a plate only reads as food if the food is
 // the right colour. Longer keys are matched first so "red wine jus" wins over
@@ -688,9 +686,6 @@ function word(name: string, key: string) {
   return false
 }
 
-/** Every ingredient the colour table names, in the order it lists them. The texture library is seeded from this. */
-export const KNOWN_INGREDIENTS: string[] = INGREDIENTS.map(([key]) => key)
-
 export function hashHue(name: string) {
   let h = 0
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
@@ -722,12 +717,6 @@ const CARRIERS = new Set([
   'confit',
 ])
 
-/** Whether the colour table recognises this name, or the colour is a fallback made up from its role and spelling. */
-export function hasColour(name: string): boolean {
-  for (const t of variants(name)) if (SORTED.find(([k]) => word(t, k))) return true
-  return false
-}
-
 export function ingredientHsl(name: string, role: string, lighten = 0): Hsl {
   // Plurals are read the same way the shape table reads them -- a plate of
   // blueberries is the colour of a blueberry -- but the rule for WHICH key wins
@@ -753,10 +742,6 @@ export function ingredientHsl(name: string, role: string, lighten = 0): Hsl {
   return [(h + hashHue(name)) % 360, s, Math.min(88, l + lighten)]
 }
 
-export function roleHsl(role: string, name: string, lighten = 0): Hsl {
-  return ingredientHsl(name, role, lighten)
-}
-
 export function hslToHex(hsl: Hsl) {
   const [r, g, b] = hslToRgb(hsl)
   const to = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')
@@ -768,23 +753,6 @@ export function hslToHex(hsl: Hsl) {
 export function resolveHex(name: string, role: string, override?: string) {
   if (override && /^#[0-9a-f]{6}$/i.test(override)) return override
   return hslToHex(ingredientHsl(name, role))
-}
-
-// A darker, warmer version of a colour: what a pan does to the surface of food.
-// Multiplying the channels evenly would give grey meat, so red is held back and
-// blue is pushed down harder, which is the direction browning actually goes.
-export function shadeHex(hex: string, mul: number) {
-  const v = hex.replace('#', '')
-  const n = parseInt(v.length === 3 ? v.split('').map((c) => c + c).join('') : v, 16)
-  const channels = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  const bias = [Math.pow(mul, 0.82), mul, Math.pow(mul, 1.22)]
-  return `#${channels
-    .map((c, i) => Math.round(Math.min(255, Math.max(0, c * bias[i]))).toString(16).padStart(2, '0'))
-    .join('')}`
-}
-
-export function hslCss([h, s, l]: Hsl) {
-  return `hsl(${h} ${s}% ${l}%)`
 }
 
 function hslToRgb([h, s, l]: Hsl): [number, number, number] {
@@ -801,11 +769,6 @@ function hslToRgb([h, s, l]: Hsl): [number, number, number] {
 
 // glTF baseColorFactor is linear, not sRGB.
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
-
-export function hslToLinear(hsl: Hsl): [number, number, number, number] {
-  const [r, g, b] = hslToRgb(hsl)
-  return [toLinear(r), toLinear(g), toLinear(b), 1]
-}
 
 export function hexToLinear(hex: string): [number, number, number, number] {
   const v = hex.replace('#', '')

@@ -51,8 +51,6 @@ export const forgotKeys = (email: string, ip: string) => ({
 })
 
 export const signupKey = (ip: string) => `signup:${sha256(ip)}`
-export const reviewKey = (ip: string, shareId: string) => `review:${sha256(ip)}:${sha256(shareId)}`
-
 type Guard = { user: User } | { response: Response }
 
 /**

@@ -1,25 +1,6 @@
 import * as THREE from 'three'
 import type { PropsId, TableId } from '@/lib/types'
 
-// The set the plate is photographed on: the light it is photographed in, the surface it stands on, and the things that
-// lie beside it. Kept apart from the viewer for the same reason look.ts is: this is appearance, and it changes often.
-
-export const TABLE_LABELS: Record<TableId, string> = {
-  studio: 'Studio floor',
-  oak: 'Oak table',
-  marble: 'White marble',
-  linen: 'Linen cloth',
-  slate: 'Dark slate',
-  concrete: 'Concrete',
-}
-
-export const PROPS_LABELS: Record<PropsId, string> = {
-  none: 'No props',
-  cutlery: 'Cutlery',
-  napkin: 'Napkin',
-  both: 'Cutlery and napkin',
-}
-
 // --- The light --------------------------------------------------------------------------------------------------------
 
 /**

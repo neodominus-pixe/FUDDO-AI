@@ -5,13 +5,6 @@ import * as THREE from 'three'
 
 export type LightingPreset = 'studio' | 'bistro' | 'daylight' | 'moody'
 
-export const LIGHTING_LABELS: Record<LightingPreset, string> = {
-  studio: 'Studio',
-  bistro: 'Bistro',
-  daylight: 'Daylight',
-  moody: 'Moody',
-}
-
 type Rig = {
   key: { color: number; intensity: number; position: [number, number, number] }
   fill: { color: number; intensity: number }
