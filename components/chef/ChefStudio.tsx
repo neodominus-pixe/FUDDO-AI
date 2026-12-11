@@ -201,7 +201,7 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
         )}
       </section>
 
-      <section className={`${tab === 'model' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col overflow-y-auto bg-sunken lg:flex`} aria-label="Dish">
+      <section className={`${tab === 'model' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-sunken lg:flex`} aria-label="Dish">
         {dish && version ? (
           <DishPanel
             versions={dish.versions}
@@ -252,9 +252,10 @@ function History({
     <aside
       className={`${open ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col gap-4 border-r border-rule bg-sunken p-4 text-ink lg:static lg:z-auto lg:flex lg:w-auto`}
       aria-label="Dishes"
+      onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <div className="flex items-center justify-between">
-        <Link href="/" className="text-lg font-extrabold tracking-tight">
+        <Link href="/" className="inline-block py-2 text-lg font-extrabold tracking-tight">
           FUDDO <span className="text-brand">AI</span>
         </Link>
         <button type="button" onClick={onClose} className="btn btn-ghost btn-sm lg:hidden" aria-label="Close dishes">
@@ -266,7 +267,7 @@ function History({
         New dish
       </button>
 
-      <nav className="-mx-1 flex-1 overflow-y-auto px-1" aria-label="Your dishes">
+      <nav className="-mx-1 flex-1 overflow-y-auto overscroll-contain px-1" aria-label="Your dishes">
         {groups.map((group) => (
           <div key={group.label} className="mb-4">
             <h2 className="mb-1 px-2 text-xs text-muted">{group.label}</h2>
@@ -373,13 +374,13 @@ function Chat({
   return (
     <>
       <h1 className="hidden border-b border-rule px-6 py-4 text-base font-semibold lg:block">{dish.title}</h1>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6" aria-live="polite">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6" aria-live="polite">
         {dish.messages.length === 0 ? (
           <p className="pt-8 text-center text-sm text-muted">Describe the dish, or add a photo of one, to get its first image.</p>
         ) : null}
         {dish.messages.map((m) =>
           m.sender === 'chef' ? (
-            <div key={m.id} className="ml-auto w-fit max-w-[85%] space-y-2 rounded-2xl bg-sunken px-4 py-2.5 text-sm">
+            <div key={m.id} className="ml-auto w-fit max-w-[min(85%,65ch)] space-y-2 rounded-2xl bg-sunken px-4 py-2.5 text-sm">
               {m.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={m.photo} alt="Photo you added" className="max-h-48 rounded-lg object-cover" />
@@ -388,7 +389,7 @@ function Chat({
             </div>
           ) : (
             <div key={m.id} className="space-y-3 text-sm">
-              <p>{m.text}</p>
+              <p className="max-w-prose">{m.text}</p>
               {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onBuild={onBuild} progress={progress} onShowModel={onShowModel} onChange={() => {
                     onUse(m.versionId ? dish.versions.find((v) => v.id === m.versionId) ?? dish.versions[0] : dish.versions[0])
                     input.current?.focus()
@@ -404,7 +405,7 @@ function Chat({
         <div ref={end} />
       </div>
 
-      <form onSubmit={send} className="border-t border-rule p-3 sm:p-4">
+      <form onSubmit={send} className="border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
         {error ? (
           <p role="alert" className="mb-2 text-sm text-danger">
             {error}
@@ -436,6 +437,7 @@ function Chat({
               if (e.key === 'Enter' && !e.shiftKey) send(e)
             }}
             rows={1}
+            enterKeyHint="send"
             maxLength={4000}
             placeholder="Describe a dish or a change"
             aria-label="Describe a dish or a change"
@@ -577,11 +579,14 @@ function DishPanel({
         </button>
       </div>
 
-      <div className="relative aspect-square max-h-[64vh] w-full overflow-hidden rounded-xl border border-rule bg-stage lg:aspect-auto lg:min-h-[360px] lg:flex-1">
+      <div className="relative aspect-square max-h-[64dvh] min-h-56 w-full overflow-hidden rounded-xl border border-rule bg-stage lg:aspect-auto lg:min-h-[360px] lg:flex-1">
         {ready && version.model ? (
           <>
             <DishViewer key={version.id} url={version.model} transform={version.transform} />
-            <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-muted">Drag to turn it, scroll to zoom</p>
+            <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-muted">
+              <span className="pointer-coarse:hidden">Drag to turn it, scroll to zoom</span>
+              <span className="hidden pointer-coarse:inline">Drag to turn it, pinch to zoom</span>
+            </p>
           </>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm">

@@ -178,6 +178,22 @@
 }
 
 @layer base {
+  /* Touch: no grey flash on tap (controls give their own feedback), no font inflation on rotate. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /* Taps fire at once: these never double-tap-zoom. Pinch zoom stays. */
+  a,
+  button,
+  label,
+  summary,
+  [role='button'],
+  [role='tab'] {
+    touch-action: manipulation;
+  }
+
   body {
     background: var(--paper);
     color: var(--ink);
@@ -276,45 +292,55 @@
     color: var(--on-brand);
     box-shadow: 0 4px 14px -4px rgb(226 83 11 / 0.6);
   }
-  .btn-primary:hover:not(:disabled) {
-    filter: saturate(1.15) brightness(1.05);
-    box-shadow: 0 6px 18px -4px rgb(226 83 11 / 0.75);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) {
+      filter: saturate(1.15) brightness(1.05);
+      box-shadow: 0 6px 18px -4px rgb(226 83 11 / 0.75);
+    }
   }
   .btn-secondary {
     background: var(--raised);
     border: 1px solid var(--rule-strong);
     color: var(--ink);
   }
-  .btn-secondary:hover:not(:disabled) {
-    border-color: var(--brand);
-    color: var(--brand-ink);
-    background: var(--accent-soft);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--brand);
+      color: var(--brand-ink);
+      background: var(--accent-soft);
+    }
   }
   .btn-ghost {
     background: transparent;
     border: 1px solid transparent;
     color: var(--muted);
   }
-  .btn-ghost:hover:not(:disabled) {
-    color: var(--ink);
-    background: var(--sunken);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--ink);
+      background: var(--sunken);
+    }
   }
   .btn-danger {
     background: var(--danger-soft);
     border: 1px solid var(--danger);
     color: var(--danger);
   }
-  .btn-danger:hover:not(:disabled) {
-    background: var(--danger);
-    color: #ffffff;
+  @media (hover: hover) and (pointer: fine) {
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger);
+      color: #ffffff;
+    }
   }
   .btn-approve {
     background: var(--approved);
     border: 1px solid transparent;
     color: var(--paper);
   }
-  .btn-approve:hover:not(:disabled) {
-    filter: brightness(1.1);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-approve:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
   }
 
   /* --- Type ------------------------------------------------------------- */
@@ -364,10 +390,12 @@
     box-shadow: 0 6px 16px -8px rgb(226 83 11 / 0.55);
     transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
   }
-  a:hover > .fuddo-logo .fuddo-mark,
-  .fuddo-logo:hover .fuddo-mark {
-    transform: rotate(-6deg) scale(1.06);
-    box-shadow: 0 10px 22px -8px rgb(226 83 11 / 0.7);
+  @media (hover: hover) and (pointer: fine) {
+    a:hover > .fuddo-logo .fuddo-mark,
+    .fuddo-logo:hover .fuddo-mark {
+      transform: rotate(-6deg) scale(1.06);
+      box-shadow: 0 10px 22px -8px rgb(226 83 11 / 0.7);
+    }
   }
   .fuddo-word {
     display: flex;
@@ -420,8 +448,10 @@
     cursor: pointer;
     transition: border-color 200ms ease, background 200ms ease;
   }
-  .theme-toggle:hover {
-    border-color: var(--brand);
+  @media (hover: hover) and (pointer: fine) {
+    .theme-toggle:hover {
+      border-color: var(--brand);
+    }
   }
   .theme-knob {
     position: absolute;
@@ -497,8 +527,10 @@
     outline: none;
     transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
   }
-  .field:hover {
-    border-color: var(--faint);
+  @media (hover: hover) and (pointer: fine) {
+    .field:hover {
+      border-color: var(--faint);
+    }
   }
   .field:focus {
     border-color: var(--brand);
@@ -522,8 +554,10 @@
     color: var(--muted);
     transition: background 160ms ease, color 160ms ease;
   }
-  .segmented > button:hover {
-    color: var(--brand-ink);
+  @media (hover: hover) and (pointer: fine) {
+    .segmented > button:hover {
+      color: var(--brand-ink);
+    }
   }
   .segmented > button[data-active='true'] {
     background: var(--brand);
@@ -537,9 +571,11 @@
     text-decoration-color: var(--rule-strong);
     transition: color 160ms ease, text-decoration-color 160ms ease;
   }
-  .link-brand:hover {
-    color: var(--brand-ink);
-    text-decoration-color: var(--brand);
+  @media (hover: hover) and (pointer: fine) {
+    .link-brand:hover {
+      color: var(--brand-ink);
+      text-decoration-color: var(--brand);
+    }
   }
 
   /* --- Notices ----------------------------------------------------------- */
@@ -577,11 +613,13 @@
     text-align: left;
     transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
   }
-  .plate-card:hover {
-    border-color: var(--brand);
-    transform: translateY(-3px);
-    box-shadow: 0 18px 40px -22px var(--shadow-deep),
-      0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent);
+  @media (hover: hover) and (pointer: fine) {
+    .plate-card:hover {
+      border-color: var(--brand);
+      transform: translateY(-3px);
+      box-shadow: 0 18px 40px -22px var(--shadow-deep),
+        0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent);
+    }
   }
   .plate-card[data-picked='true'] {
     border-color: var(--approved);
@@ -689,10 +727,18 @@
   box-shadow: 0 12px 28px -14px rgb(226 83 11 / 0.95);
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, filter 220ms ease;
 }
-.brand-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 36px -14px rgb(226 83 11 / 0.95);
-  filter: saturate(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .brand-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 36px -14px rgb(226 83 11 / 0.95);
+    filter: saturate(1.08);
+  }
+}
+/* Press feedback for every pointer, touch included: hover is gated above. */
+.brand-button:active:not(:disabled),
+.ghost-button:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
 }
 .brand-button:disabled {
   opacity: 0.45;
@@ -711,10 +757,12 @@
   cursor: pointer;
   transition: border-color 200ms ease, background 200ms ease, color 200ms ease;
 }
-.ghost-button:hover {
-  border-color: var(--brand);
-  color: var(--brand-ink);
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .ghost-button:hover {
+    border-color: var(--brand);
+    color: var(--brand-ink);
+    background: var(--accent-soft);
+  }
 }
 .ghost-button b {
   display: grid;
@@ -768,7 +816,7 @@
    =========================================================================== */
 
 .auth-shell {
-  min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   position: relative;
@@ -778,8 +826,8 @@
 .auth-back {
   position: absolute;
   z-index: 4;
-  top: 28px;
-  left: 30px;
+  top: max(28px, env(safe-area-inset-top));
+  left: max(30px, env(safe-area-inset-left));
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -791,9 +839,11 @@
   color: var(--muted);
   font-size: 14px;
 }
-.auth-back:hover {
-  color: var(--brand-ink);
-  border-color: var(--brand);
+@media (hover: hover) and (pointer: fine) {
+  .auth-back:hover {
+    color: var(--brand-ink);
+    border-color: var(--brand);
+  }
 }
 .auth-art {
   position: relative;
@@ -968,8 +1018,8 @@
 }
 .auth-tools {
   position: absolute;
-  top: 24px;
-  right: 26px;
+  top: max(24px, env(safe-area-inset-top));
+  right: max(26px, env(safe-area-inset-right));
   z-index: 4;
 }
 
@@ -981,10 +1031,27 @@
     display: none;
   }
   .auth-panel {
-    padding: 96px 7vw 40px;
+    padding: calc(96px + env(safe-area-inset-top)) max(7vw, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom))
+      max(7vw, env(safe-area-inset-left));
   }
   .auth-back {
-    left: 7vw;
+    left: max(7vw, env(safe-area-inset-left));
+  }
+}
+/* Short landscape (a phone on its side, a folded cover screen): the form starts sooner. */
+@media (max-height: 520px) {
+  .auth-panel {
+    padding-top: calc(84px + env(safe-area-inset-top));
+  }
+  .auth-box > .fuddo-logo {
+    margin-bottom: 16px;
+  }
+  .auth-box h2 {
+    margin-top: 12px;
+    font-size: 28px;
+  }
+  .auth-tabs {
+    margin: 20px 0 16px;
   }
 }
 
@@ -1126,6 +1193,15 @@
     top: calc(50% + 4px);
     right: 4px;
     translate: 0 -50%;
+  }
+  /* The switch keeps its 32px pill (a taller one leaves the knob off-centre); an invisible margin makes the 44px target. */
+  .theme-toggle {
+    min-height: 32px;
+  }
+  .theme-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -6px -1px;
   }
 }
 

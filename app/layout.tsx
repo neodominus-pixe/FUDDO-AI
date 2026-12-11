@@ -15,6 +15,11 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // Draw under the notch (bars pad themselves with env(safe-area-inset-*)) and let the keyboard shrink the layout.
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
   // The browser chrome follows the theme: white bar in light, near-black in dark.
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#ffffff' },

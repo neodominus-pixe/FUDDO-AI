@@ -35,7 +35,7 @@ export default function Library({ name, items }: { name: string; items: LibraryI
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3 sm:px-6">
-        <Link href="/" className="text-lg font-extrabold tracking-tight">
+        <Link href="/" className="inline-block py-2 text-lg font-extrabold tracking-tight">
           FUDDO <span className="text-brand">AI</span>
         </Link>
         <AccountMenu name={name} detail="Consultant" />
@@ -69,7 +69,7 @@ export default function Library({ name, items }: { name: string; items: LibraryI
             {items.length === 0 ? 'No approved dishes yet. They appear here as soon as a chef approves one.' : 'You have not picked a dish yet. Choose All dishes and pick the ones you like.'}
           </p>
         ) : (
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
             {shown.map((i) => (
               <li key={i.versionId} className="flex flex-col gap-3 rounded-xl border border-rule bg-raised p-3">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-rule bg-stage">
