@@ -33,16 +33,5 @@ export function saveHandoff(dish: DishHandoff) {
   }
 }
 
-/** Reads the dish and clears it, so a later visit to the studio does not bring it back. */
-export function takeHandoff(): DishHandoff | null {
-  try {
-    const dish = parseHandoff(sessionStorage.getItem(KEY))
-    sessionStorage.removeItem(KEY)
-    return dish
-  } catch {
-    return null
-  }
-}
-
 export const handoffComponents = (dish: DishHandoff): Component[] =>
   dish.components.map((c, i) => ({ id: `c${i + 1}`, name: c.name, role: c.role, imagePath: null }))

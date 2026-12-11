@@ -99,38 +99,6 @@ export function computePoses(dish: Dish, spec: PlatingSpec): ScenePoses {
   return posesFrom(layout(dish, spec), spec)
 }
 
-/**
- * Everything that decides WHAT is in the model, as opposed to where it stands or what colour it is. While this
- * stays the same the loaded model is still the right model and edits are applied to it in place; when it changes
- * the model has to be built again.
- */
-export function modelKey(dish: Dish, spec: PlatingSpec, scene: ScenePoses = computePoses(dish, spec)): string {
-  const tweaks = Object.entries(spec.tweaks ?? {})
-    .map(([key, t]) => {
-      // Shape variant and hidden change the geometry. Everything else is a pose or a colour.
-      const own = [t.v, t.hidden]
-      return own.some((v) => v !== undefined) ? [key, ...own] : null
-    })
-    .filter((t): t is NonNullable<typeof t> => t !== null)
-    .sort((a, b) => String(a[0]).localeCompare(String(b[0])))
-  return JSON.stringify([
-    dish.components.filter((c) => c.name.trim()).map((c) => [c.id, c.name.trim(), c.role]),
-    spec.composition,
-    spec.plate,
-    spec.sauce,
-    spec.height,
-    spec.garnish,
-    spec.seed,
-    Object.entries(spec.copies ?? {})
-      .filter(([, n]) => n)
-      .sort(([a], [b]) => a.localeCompare(b)),
-    tweaks,
-    [...scene.poses.keys()],
-    scene.sauceMarks.length,
-    scene.strokeShape,
-  ])
-}
-
 /** The colour an element renders in, as the model builder would pick it. */
 export function elementHex(meta: ElementMeta, spec: PlatingSpec, key: string): string {
   return resolveHex(meta.name, meta.role, spec.tweaks?.[key]?.c)
@@ -154,4 +122,3 @@ export function clampToPlate(x: number, z: number, plate: PlateStyle, shape: Pla
 
 /** Scene units to the frame coordinates the spec stores, and back. */
 export const toFrame = (v: number, radius: number) => 0.5 + v * radius
-export const fromFrame = (v: number, radius: number) => (v - 0.5) / radius

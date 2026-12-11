@@ -926,22 +926,6 @@ export function shapeFor(name: string, role: string): ShapeFamily {
   return role === 'garnish' ? 'leaf' : 'blob'
 }
 
-// Families whose top face is browned by cooking, and how far down the shape that
-// colour reaches. The model lays a darker shell over the upper part of the form:
-// without it a seared duck breast is a beige lozenge, and the crust is most of
-// what tells you how the thing was cooked.
-export const CRUST: Partial<Record<ShapeFamily, { fromY: number; shade: number }>> = {
-  cut: { fromY: 0.38, shade: 0.52 },
-  steak: { fromY: 0.34, shade: 0.5 },
-  breast: { fromY: 0.3, shade: 0.52 },
-  // Fish is seared lightly: a pale gold, not a brown crust.
-  fillet: { fromY: 0.4, shade: 0.78 },
-  chunk: { fromY: 0.2, shade: 0.7 },
-  patty: { fromY: 0.5, shade: 0.62 },
-  // Deliberately no entry for a bun. Bread browns evenly over the whole crown,
-  // so a shell has no edge to hide behind and reads as a seam around the top.
-}
-
 // The form a component actually takes: read from its name, unless the chef
 // overrode it from the inspector. Both renderers call this, so the picture and
 // the model can never disagree about what a component is.
@@ -954,72 +938,6 @@ export function familyFor(name: string, role: string, variant?: number): ShapeFa
 // under a nest of pasta is a pool nobody can see, and it is the one component a
 // bowl of pasta is judged on.
 export const SAUCED_ON_TOP = new Set<ShapeFamily>(['nest', 'tubes', 'pile', 'grains'])
-
-// How each form is actually served, in the words a chef would use at the pass.
-// The table already knows that spaghetti is twirled and that penne arrives as a
-// heap of separate tubes; a paid image model never sees the 3D model, so unless
-// this reaches the prompt it is the one thing we know about a component and
-// never say. `blob` is deliberately absent: it means the name was not
-// recognised, and inventing a serving style for it would be a guess printed as
-// an instruction.
-export const SERVING: Partial<Record<ShapeFamily, string>> = {
-  nest: 'twirled into a neat nest',
-  pillow: 'as plump filled parcels',
-  tubes: 'as a heap of separate tubes',
-  pile: 'as a heap of separate pieces',
-  grains: 'as a heaped scoop of loose grains',
-  fries: 'as a loose heap of separate pieces',
-  liquid: 'ladled in level, filling the vessel',
-  disc: 'flat and round',
-  shell: 'served in the half shell',
-  folded: 'folded over on itself',
-  cut: 'as one thick cut piece',
-  quenelle: 'shaped into a smooth quenelle',
-  baton: 'laid down as a long baton',
-  leaf: 'as loose leaves',
-  sprig: 'as small sprigs',
-  crumb: 'scattered in small pieces',
-  seed: 'as small seeds',
-  slice: 'in thin flat slices',
-  coin: 'in thin round slices',
-  pizza: 'as a whole pizza with a raised crust',
-  patty: 'as a thick round patty',
-  dome: 'domed on top',
-  bunBase: 'as a flat-topped base',
-  ruffle: 'as a loose ruffled pile',
-  wedge: 'cut into a wedge, point inwards',
-  ring: 'in rings',
-  ball: 'rolled into a round ball',
-  skewer: 'threaded onto a skewer laid across the plate',
-  cap: 'left whole, cap and stalk',
-  shard: 'as a thin brittle shard stood up in the dish, not laid flat',
-  dust: 'dusted in a fine even veil over the top',
-  whole: 'served whole and uncarved',
-  stack: 'built in layers and cut on the diagonal, stood up so the layers show',
-  pod: 'as whole pods, left in the shell',
-  heap: 'as a small heap',
-  steak: 'as a thick cut, seared, with the fat left on one side',
-  breast: 'as a whole breast, sliced across if it is large',
-  fillet: 'as a skinless fillet, flaking along the grain',
-  bird: 'whole and roasted, breast up, legs on',
-  chunk: 'in rough roasted chunks, crisp and golden',
-  prawn: 'curled, with the tail on',
-  lobster: 'split and served in the shell',
-  crab: 'whole, with the claws out',
-  wholefish: 'whole, on the bone, with head and tail on',
-  glass: 'in its own glass, filled to just below the rim',
-}
-
-// The serving phrase, unless the component's own name already says it. "Beef
-// patty, as a thick round patty" is noise; "spaghetti, twirled into a neat
-// nest" is the whole point.
-export function servingFor(name: string, role: string, variant?: number): string {
-  const phrase = SERVING[familyFor(name, role, variant)]
-  if (!phrase) return ''
-  const t = name.toLowerCase()
-  const said = phrase.split(' ').some((w) => w.length > 3 && t.includes(w.replace(/s$/, '')))
-  return said ? '' : phrase
-}
 
 // The order the inspector cycles through when the chef overrides the shape.
 export const SHAPE_ORDER: ShapeFamily[] = [

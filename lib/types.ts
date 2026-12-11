@@ -20,8 +20,6 @@ export type Composition =
   | 'negative-space'
 export type Height = 'flat' | 'low' | 'medium' | 'tall'
 export type GarnishDensity = 'minimal' | 'moderate' | 'generous'
-export type Angle = 'three-quarter' | 'top-down' | 'side'
-
 // The layout spec is the source of truth. Every render is produced from this,
 // never from a previous image -- that is what stops edits from drifting.
 export type PlatingSpec = {
@@ -58,10 +56,6 @@ export type PropsId = 'none' | 'cutlery' | 'napkin' | 'both'
 export type LightId = 'studio' | 'bistro' | 'daylight' | 'moody'
 export type SceneStyle = { table?: TableId; props?: PropsId; light?: LightId; focus?: boolean }
 
-export const TABLES: TableId[] = ['studio', 'oak', 'marble', 'linen', 'slate', 'concrete']
-export const PROPS: PropsId[] = ['none', 'cutlery', 'napkin', 'both']
-export const LIGHTS: LightId[] = ['studio', 'bistro', 'daylight', 'moody']
-
 export type BrushStroke = { w: number; pts: Array<[number, number]> }
 
 // The reserved element key the sauce is addressed by. Component keys are always
@@ -84,15 +78,3 @@ export type Dish = {
   createdAt: string
 }
 
-export type Render = {
-  id: string
-  specId: string
-  spec: PlatingSpec
-  svg: string | null
-  imageUrl: string | null
-  provider: string
-  costUsd: number
-  latencyMs: number
-  angle: Angle
-  prompt: string
-}
