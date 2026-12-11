@@ -1,4 +1,4 @@
-export type ImageMime = 'image/jpeg' | 'image/png' | 'image/webp'
+type ImageMime = 'image/jpeg' | 'image/png' | 'image/webp'
 
 /** What the bytes actually are. The browser-declared type is a claim, not evidence. */
 export function sniffImage(b: Uint8Array): ImageMime | null {

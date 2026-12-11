@@ -8,11 +8,11 @@ import type { Elevation, Layout, PlacedElement } from './types'
 // How generously a plate is filled. A bowl is served heaped -- pasta and risotto
 // ride up its walls rather than sitting in the little flat well at the bottom --
 // so a portion measured against the rim of a plate looks lost in one.
-export const PORTION: Partial<Record<PlateStyle, number>> = { 'deep-bowl': 1.6, 'shallow-bowl': 1.3 }
+const PORTION: Partial<Record<PlateStyle, number>> = { 'deep-bowl': 1.6, 'shallow-bowl': 1.3 }
 
 // A stable number per element key, for anything that should vary between
 // repeats of the same component but never between renders of the same plate.
-export function hashKey(key: string) {
+function hashKey(key: string) {
   let h = 0
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0
   return h

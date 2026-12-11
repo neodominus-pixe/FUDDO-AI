@@ -16,7 +16,7 @@
 // and none of that is going to match a table key letter for letter. Accents,
 // apostrophes and punctuation all come off both sides, so the table can be
 // written in plain ASCII and still match what a kitchen actually writes.
-export function normalise(s: string) {
+function normalise(s: string) {
   return s
     .toLowerCase()
     .normalize('NFD')

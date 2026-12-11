@@ -22,8 +22,8 @@ export class BackendError extends Error {
   }
 }
 
-export type SignUpInput = { name: string; email: string; password: string }
-export type SignInInput = { email: string; password: string }
+type SignUpInput = { name: string; email: string; password: string }
+type SignInInput = { email: string; password: string }
 
 export interface RateLimiter {
   /** True when the key has used up its budget of `limit`. Does not count a hit. */

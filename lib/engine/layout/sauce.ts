@@ -10,7 +10,7 @@ import type { PlacedElement, SauceLayout, SauceMark, SauceStroke } from './types
 // Where the food actually ended up. Sauce is placed in relation to this rather
 // than at a fixed spot on the plate -- otherwise a prompt that promises "pooled
 // underneath the food" renders a pool sitting well clear of it.
-export function foodSpan(elements: PlacedElement[], radius: number) {
+function foodSpan(elements: PlacedElement[], radius: number) {
   const solids = elements.filter((e) => e.role !== 'garnish')
   if (solids.length === 0) return { cx: 0.5, cy: 0.5, extent: radius * 0.35 }
   const cx = solids.reduce((a, e) => a + e.x, 0) / solids.length

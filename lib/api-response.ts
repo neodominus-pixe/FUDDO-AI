@@ -19,7 +19,7 @@ export function apiError(message: string, status = 400, code?: string, details?:
 }
 
 /** Turns anything thrown inside a route into a structured response; full detail goes to the server log only. */
-export function toResponse(error: unknown): NextResponse {
+function toResponse(error: unknown): NextResponse {
   if (error instanceof BackendError) {
     return apiError(error.message, error.status, error.code, undefined, error.retryAfter ? { 'Retry-After': String(error.retryAfter) } : undefined)
   }

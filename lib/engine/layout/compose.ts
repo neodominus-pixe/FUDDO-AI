@@ -8,9 +8,9 @@ import { sauceLayout } from './sauce'
 import { clampToPlate, footprint, separate } from './separation'
 import type { Layout, PlacedElement, SauceLayout } from './types'
 
-export const HEIGHT_SCALE = { flat: 0.92, low: 1.0, medium: 1.12, tall: 1.28 } as const
+const HEIGHT_SCALE = { flat: 0.92, low: 1.0, medium: 1.12, tall: 1.28 } as const
 
-export const GARNISH_COUNT = { minimal: 2, moderate: 4, generous: 8 } as const
+const GARNISH_COUNT = { minimal: 2, moderate: 4, generous: 8 } as const
 
 export function layout(dish: Dish, spec: PlatingSpec): Layout {
   const rand = rng(spec.seed)

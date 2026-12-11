@@ -139,7 +139,7 @@ const TABLE_FEEL: Record<Exclude<TableId, 'studio'>, { roughness: number; metaln
 const cache = new Map<TableId, THREE.CanvasTexture>()
 
 /** The surface texture for a table, painted once and kept. */
-export function tableTexture(kind: Exclude<TableId, 'studio'>): THREE.CanvasTexture {
+function tableTexture(kind: Exclude<TableId, 'studio'>): THREE.CanvasTexture {
   const hit = cache.get(kind)
   if (hit) return hit
   const canvas = document.createElement('canvas')

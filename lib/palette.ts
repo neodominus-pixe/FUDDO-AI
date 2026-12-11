@@ -3,9 +3,9 @@
 
 import { table, variants } from './match'
 
-export type Hsl = [number, number, number]
+type Hsl = [number, number, number]
 
-export const ROLE_FILL: Record<string, Hsl> = {
+const ROLE_FILL: Record<string, Hsl> = {
   hero: [24, 46, 38],
   support: [86, 32, 62],
   garnish: [104, 40, 44],
@@ -686,7 +686,7 @@ function word(name: string, key: string) {
   return false
 }
 
-export function hashHue(name: string) {
+function hashHue(name: string) {
   let h = 0
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
   return h % 24
@@ -717,7 +717,7 @@ const CARRIERS = new Set([
   'confit',
 ])
 
-export function ingredientHsl(name: string, role: string, lighten = 0): Hsl {
+function ingredientHsl(name: string, role: string, lighten = 0): Hsl {
   // Plurals are read the same way the shape table reads them -- a plate of
   // blueberries is the colour of a blueberry -- but the rule for WHICH key wins
   // is deliberately different, and stays here.
@@ -742,7 +742,7 @@ export function ingredientHsl(name: string, role: string, lighten = 0): Hsl {
   return [(h + hashHue(name)) % 360, s, Math.min(88, l + lighten)]
 }
 
-export function hslToHex(hsl: Hsl) {
+function hslToHex(hsl: Hsl) {
   const [r, g, b] = hslToRgb(hsl)
   const to = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')
   return `#${to(r)}${to(g)}${to(b)}`

@@ -1,6 +1,6 @@
 // The chef studio's data, in the shape of its database tables (supabase/migrations/20261206000100_chef_studio.sql).
 
-export type VersionStatus = 'image_ready' | 'generating' | 'ready' | 'failed'
+type VersionStatus = 'image_ready' | 'generating' | 'ready' | 'failed'
 
 /** Whole-dish edits, saved on the version without making a new file. */
 export type Transform = {

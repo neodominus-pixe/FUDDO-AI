@@ -57,7 +57,7 @@ export type ShapeFamily =
 // width -- a slice of cheese is wide and paper-thin however it is plated --
 // and `widthMul` how far it spreads: a leaf of lettuce in a burger hangs out
 // past the bun, which is the only reason you can see it is in there.
-export const SHAPE_METRICS: Record<ShapeFamily, { heightMul: number; aspect: number; widthMul?: number }> = {
+const SHAPE_METRICS: Record<ShapeFamily, { heightMul: number; aspect: number; widthMul?: number }> = {
   blob: { heightMul: 1, aspect: 0.88 },
   dome: { heightMul: 0.85, aspect: 0.97 },
   bunBase: { heightMul: 0.62, aspect: 0.97 },
@@ -940,7 +940,7 @@ export function familyFor(name: string, role: string, variant?: number): ShapeFa
 export const SAUCED_ON_TOP = new Set<ShapeFamily>(['nest', 'tubes', 'pile', 'grains'])
 
 // The order the inspector cycles through when the chef overrides the shape.
-export const SHAPE_ORDER: ShapeFamily[] = [
+const SHAPE_ORDER: ShapeFamily[] = [
   'blob', 'dome', 'bunBase', 'patty', 'slice', 'leaf', 'sprig', 'crumb', 'seed', 'cut', 'quenelle', 'baton', 'ruffle',
   'nest', 'pillow', 'tubes', 'pile', 'disc', 'grains', 'liquid', 'shell', 'folded', 'fries',
   'wedge', 'ring', 'ball', 'skewer', 'cap', 'shard', 'dust', 'whole', 'stack', 'pod', 'coin', 'pizza', 'heap', 'steak', 'breast', 'fillet', 'bird', 'chunk', 'prawn', 'lobster', 'crab', 'wholefish', 'glass',

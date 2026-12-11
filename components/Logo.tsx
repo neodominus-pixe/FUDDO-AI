@@ -9,7 +9,7 @@
    The wordmark is real text, not outlines, so it inherits the page font and
    stays selectable and searchable. */
 
-export function Mark({ className = '', title }: { className?: string; title?: string }) {
+function Mark({ className = '', title }: { className?: string; title?: string }) {
   return (
     <svg
       viewBox="0 0 64 64"

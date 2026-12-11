@@ -19,7 +19,7 @@ export type Composition =
   | 'scattered'
   | 'negative-space'
 export type Height = 'flat' | 'low' | 'medium' | 'tall'
-export type GarnishDensity = 'minimal' | 'moderate' | 'generous'
+type GarnishDensity = 'minimal' | 'moderate' | 'generous'
 // The layout spec is the source of truth. Every render is produced from this,
 // never from a previous image -- that is what stops edits from drifting.
 export type PlatingSpec = {
@@ -53,7 +53,7 @@ export type PlatingSpec = {
 
 export type TableId = 'studio' | 'oak' | 'marble' | 'linen' | 'slate' | 'concrete'
 export type PropsId = 'none' | 'cutlery' | 'napkin' | 'both'
-export type LightId = 'studio' | 'bistro' | 'daylight' | 'moody'
+type LightId = 'studio' | 'bistro' | 'daylight' | 'moody'
 export type SceneStyle = { table?: TableId; props?: PropsId; light?: LightId; focus?: boolean }
 
 export type BrushStroke = { w: number; pts: Array<[number, number]> }
@@ -62,7 +62,7 @@ export type BrushStroke = { w: number; pts: Array<[number, number]> }
 // "<component id>:<n>", so this can never collide with one.
 export const SAUCE_KEY = 'sauce'
 
-export type ElementTweak = {
+type ElementTweak = {
   h?: number // height multiplier
   s?: number // size multiplier
   c?: string // colour override
