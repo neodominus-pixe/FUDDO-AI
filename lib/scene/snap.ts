@@ -2,7 +2,7 @@
 
 export type Guide = { kind: 'axis'; axis: 'x' | 'z'; at: number } | { kind: 'ring'; radius: number }
 
-export type SnapOptions = {
+type SnapOptions = {
   enabled: boolean
   /** How close, in scene units, a point must be to a line for it to catch. */
   threshold?: number
@@ -11,7 +11,7 @@ export type SnapOptions = {
   rings?: number[]
 }
 
-export const DEFAULT_RINGS = [0.33, 0.66]
+const DEFAULT_RINGS = [0.33, 0.66]
 
 export function snapPoint(x: number, z: number, o: SnapOptions): { x: number; z: number; guides: Guide[] } {
   if (!o.enabled) return { x, z, guides: [] }

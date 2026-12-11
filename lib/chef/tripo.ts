@@ -14,7 +14,7 @@ const BASE = 'https://openapi.tripo3d.ai/v3'
 export const usingTripo = () => (process.env.TRIPO_PROVIDER ?? (process.env.TRIPO_API_KEY ? 'tripo' : 'mock')) === 'tripo'
 const MOCK_PREFIX = 'mock-'
 
-export type TaskState =
+type TaskState =
   | { status: 'running'; progress: number }
   | { status: 'success'; modelUrl: string; costUsd: number | null }
   | { status: 'failed'; error: string }

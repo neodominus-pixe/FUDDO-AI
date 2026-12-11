@@ -10,7 +10,7 @@ import { SAMPLE_IMAGE, sampleFor } from './samples'
 // Without OPENAI_API_KEY (tests, local work) a free stand-in answers instead: simple word rules and a sample image.
 
 export type Action = 'new' | 'change' | 'question'
-export type Decision = { action: Action; reply: string; imagePrompt: string }
+type Decision = { action: Action; reply: string; imagePrompt: string }
 export type Picture = { bytes: Uint8Array; mime: 'image/png' | 'image/jpeg' | 'image/webp' }
 
 export const usingOpenAI = () => (process.env.CHEF_AI_PROVIDER ?? (process.env.OPENAI_API_KEY ? 'openai' : 'mock')) === 'openai'

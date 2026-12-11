@@ -18,7 +18,7 @@ type Rig = {
 
 // Food is lit from behind and to one side: the key throws shadows towards the camera and gives every piece an
 // edge of its own. The presets change the colour and the mood, not that principle.
-export const LIGHTING: Record<LightingPreset, Rig> = {
+const LIGHTING: Record<LightingPreset, Rig> = {
   studio: {
     key: { color: 0xfff4e2, intensity: 2.3, position: [-2.4, 3.3, -0.7] },
     fill: { color: 0xdce6ff, intensity: 0.3 },
@@ -104,7 +104,7 @@ const NOISE = /* glsl */ `
   }
 `
 
-export type SurfaceKind = 'food' | 'leaf' | 'sauce' | 'ceramic' | 'slate' | 'wood' | 'table' | 'glass' | 'translucent'
+type SurfaceKind = 'food' | 'leaf' | 'sauce' | 'ceramic' | 'slate' | 'wood' | 'table' | 'glass' | 'translucent'
 
 const BUMP: Record<SurfaceKind, { frequency: number; strength: number } | null> = {
   food: { frequency: 9, strength: 0.35 },

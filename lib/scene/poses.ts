@@ -22,9 +22,9 @@ export type Pose = {
   tilt: [number, number]
 }
 
-export type ElementMeta = { name: string; role: string }
+type ElementMeta = { name: string; role: string }
 
-export type PlateShape = 'circle' | 'square' | 'board'
+type PlateShape = 'circle' | 'square' | 'board'
 
 export type ScenePoses = {
   radius: number
@@ -46,7 +46,7 @@ export type ScenePoses = {
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000
 
-export function posesFrom(l: Layout, spec: PlatingSpec): ScenePoses {
+function posesFrom(l: Layout, spec: PlatingSpec): ScenePoses {
   const R = l.plate.radius
   const toScene = (v: number) => (v - 0.5) / R
   const elev = elevations(l, spec)
@@ -105,7 +105,7 @@ export function elementHex(meta: ElementMeta, spec: PlatingSpec, key: string): s
 }
 
 /** How far out food may be put by hand, in scene units, for a plate. */
-export function placementReach(plate: PlateStyle, shape: PlateShape): number {
+function placementReach(plate: PlateStyle, shape: PlateShape): number {
   if (shape === 'circle') return Math.max(plateWellRadius(plate), 0.7) * 0.97
   return shape === 'board' ? 0.8 : 0.78
 }

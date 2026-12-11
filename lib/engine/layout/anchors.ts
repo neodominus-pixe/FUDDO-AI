@@ -22,7 +22,7 @@ export function stackPoints(count: number, rand: () => number, seat = { x: 0, y:
 // and its patty over there is not a burger plated differently, it is not a
 // burger. So for these the composition decides where the build SITS, and never
 // whether it comes apart.
-export const ASSEMBLIES = [
+const ASSEMBLIES = [
   'burger', 'sandwich', 'sarnie', 'toastie', 'panini', 'bagel', 'slider',
   'croque', 'bap', 'banh mi', 'hot dog', 'sub roll', 'reuben',
 ]
@@ -30,15 +30,15 @@ export const ASSEMBLIES = [
 // Forms that other things are served ON: a pizza base, a slice of toast, a taco
 // shell, a tart case. Their toppings are not separate items sharing a plate --
 // avocado beside the toast is not avocado toast.
-export const BASE_FAMILIES = new Set<ShapeFamily>(['disc', 'folded', 'pizza'])
+const BASE_FAMILIES = new Set<ShapeFamily>(['disc', 'folded', 'pizza'])
 
-export const BREAD = ['toast', 'sourdough', 'bread', 'crostini', 'bruschetta', 'rye', 'ciabatta', 'baguette']
+const BREAD = ['toast', 'sourdough', 'bread', 'crostini', 'bruschetta', 'rye', 'ciabatta', 'baguette']
 
 // Round and flat, but a mouthful rather than a platform. A base takes the whole
 // seat and everything else in the dish is arranged on top of it, which is right
 // for a pizza and absurd for a macaron: three oatcakes on a cheese board came
 // out as one plate-sized biscuit with the cheese and the grapes sat on it.
-export const BITE = [
+const BITE = [
   'cookie', 'biscuit', 'shortbread', 'macaron', 'oatcake', 'cracker', 'crumpet',
   'wafer', 'pikelet', 'digestive', 'tuile', 'poppadom', 'papadum',
 ]
@@ -62,7 +62,7 @@ export function isBase(name: string, role: string) {
 // Pods belong here rather than with the plurals below: one mange tout is not a
 // small portion of mange tout, and "edamame" and "okra" are already plural
 // without an s on the end for the name rule to find.
-export const DEFAULT_COPIES: Partial<Record<ShapeFamily, number>> = { shell: 4, pillow: 2, cap: 2, pod: 3, chunk: 3 }
+const DEFAULT_COPIES: Partial<Record<ShapeFamily, number>> = { shell: 4, pillow: 2, cap: 2, pod: 3, chunk: 3 }
 
 // Forms where one piece is one piece, so a name in the plural means several of
 // them: three meatballs, four onion rings, two tacos. Left to the name rather
@@ -71,7 +71,7 @@ export const DEFAULT_COPIES: Partial<Record<ShapeFamily, number>> = { shell: 4, 
 // A baton belongs here: a chef writing "asparagus spears" means the handful, and
 // one spear on a plate reads as a courgette. One "cinnamon stick" is still one
 // stick -- the plural is what asks.
-export const SEVERAL = new Set<ShapeFamily>(['ball', 'ring', 'skewer', 'folded', 'shard', 'baton', 'leaf'])
+const SEVERAL = new Set<ShapeFamily>(['ball', 'ring', 'skewer', 'folded', 'shard', 'baton', 'leaf'])
 
 // Round slices that arrive as several: a pizza is not topped with one pepperoni, and a salad does not have one round of
 // cucumber in it. Not when the dish is a stack, where each extra would be another layer of the build.

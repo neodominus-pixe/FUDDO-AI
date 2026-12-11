@@ -34,7 +34,7 @@ const Env = z.object({
   GENERATION_LIMIT_PER_HOUR: z.coerce.number().int().min(1).max(10_000).default(120),
 })
 
-export type Config = {
+type Config = {
   supabaseUrl: string
   anonKey: string
   serviceKey: string | undefined
@@ -52,7 +52,7 @@ export type Config = {
   warnings: string[]
 }
 
-export class ConfigError extends Error {
+class ConfigError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'ConfigError'

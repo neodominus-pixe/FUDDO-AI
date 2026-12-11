@@ -6,7 +6,7 @@ import type { Component, ComponentRole } from '../types'
 const KEY = 'fuddo-dish'
 const ROLES: ComponentRole[] = ['hero', 'support', 'sauce', 'garnish']
 
-export type DishHandoff = { name: string; components: Array<{ name: string; role: ComponentRole }> }
+type DishHandoff = { name: string; components: Array<{ name: string; role: ComponentRole }> }
 
 /** What was stored, or null if it is missing or is not a dish. It came from storage, so nothing about it is assumed. */
 export function parseHandoff(raw: string | null): DishHandoff | null {

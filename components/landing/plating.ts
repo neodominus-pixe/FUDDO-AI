@@ -7,7 +7,7 @@ import type { ComponentRole, Dish, PlatingSpec } from '@/lib/types'
    across the plate, centre at 50,50 -- so the big interactive plate and the
    thumbnail plates further down the page are the same data at two sizes. */
 
-export type Kind = 'protein' | 'puree' | 'veg' | 'fruit' | 'crisp' | 'herb'
+type Kind = 'protein' | 'puree' | 'veg' | 'fruit' | 'crisp' | 'herb'
 
 export type Food = {
   id: string

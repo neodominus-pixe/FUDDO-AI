@@ -11,10 +11,10 @@ export function footprint(el: PlacedElement, plateRadius: number) {
   return (el.role === 'garnish' ? 0.16 : 0.3) * el.scale * widthMul * plateRadius
 }
 
-export const KISS = 0.86
+const KISS = 0.86
 
 // components may touch; they must not bury each other
-export const RIM_INSET = 0.72
+const RIM_INSET = 0.72
 
 // how much of a footprint may hang past the rim
 

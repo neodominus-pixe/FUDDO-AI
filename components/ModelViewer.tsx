@@ -27,19 +27,19 @@ const FRAME_MIN = 0.06
 const FRAME_MAX = 0.94
 const clampFrame = (n: number) => Math.min(FRAME_MAX, Math.max(FRAME_MIN, n))
 
-export type CameraView = 'top' | 'three-quarter' | 'side'
+type CameraView = 'top' | 'three-quarter' | 'side'
 
 /** A saved viewpoint: where the camera is and what it looks at. */
-export type CameraPose = { position: [number, number, number]; target: [number, number, number] }
+type CameraPose = { position: [number, number, number]; target: [number, number, number] }
 
-export type CameraCommand = { view?: CameraView; pose?: CameraPose; nonce: number }
+type CameraCommand = { view?: CameraView; pose?: CameraPose; nonce: number }
 
 /**
  * What the editor is working on. The model is built once for `baseline`; `live` is the spec as it stands now.
  * The viewer moves, turns, resizes and recolours the pieces already on screen to match `live`, so those edits
  * never rebuild the model, and a drag follows the pointer instead of waiting for the server.
  */
-export type SceneSpecs = { dish: Dish; baseline: PlatingSpec; live: PlatingSpec }
+type SceneSpecs = { dish: Dish; baseline: PlatingSpec; live: PlatingSpec }
 
 // Fixed viewpoints, so it is always one click back to a known angle instead of
 // hunting for it by orbiting.

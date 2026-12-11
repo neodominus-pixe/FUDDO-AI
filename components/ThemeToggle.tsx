@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-export const THEME_KEY = 'fuddo-theme'
+const THEME_KEY = 'fuddo-theme'
 const DARK = '(prefers-color-scheme: dark)'
 
 type Theme = 'light' | 'dark'
@@ -39,7 +39,7 @@ function current(): Theme {
 }
 
 /** The theme on screen (null until hydrated) and a function that flips it and remembers the choice. */
-export function useTheme() {
+function useTheme() {
   const theme = useSyncExternalStore<Theme | null>(subscribe, current, () => null)
 
   function flip() {

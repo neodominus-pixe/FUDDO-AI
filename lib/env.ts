@@ -21,7 +21,7 @@ export function looksLikePlaceholder(v: string): boolean {
   return /^(your|<|\{|change|todo|xxx|placeholder|example)/i.test(v.trim()) || /^[A-Z][A-Z0-9_]*$/.test(v.trim())
 }
 
-export type EnvRepair = { name: string; from: string; reason: string }
+type EnvRepair = { name: string; from: string; reason: string }
 
 /**
  * Replaces unusable Supabase variables in `env` with usable ones from the .env files in `dir`. Returns what it did.

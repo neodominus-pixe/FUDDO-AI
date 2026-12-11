@@ -73,7 +73,7 @@ export function resample(pts: Pt[], spacing: number, max = MAX_STROKE_POINTS): P
 }
 
 /** How thick a stroke is along its length, 0 at the start to 1 at the end: full in the middle and fine at both ends, like a brush lifted off. */
-export function brushTaper(t: number): number {
+function brushTaper(t: number): number {
   const s = Math.sin(Math.PI * Math.min(1, Math.max(0, t)))
   return 0.22 + 0.78 * Math.pow(s, 0.55)
 }
