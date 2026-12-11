@@ -6,7 +6,7 @@ import { getDish, listDishes } from '@/lib/chef/store'
 import ChefStudio from '@/components/chef/ChefStudio'
 
 // The studio: a chef describes a dish, approves its image, builds the 3D model and approves a version for consultants.
-export const metadata: Metadata = { title: 'Studio — FUDDO AI' }
+export const metadata: Metadata = { title: 'Studio — FUDDO-AI' }
 
 // Depends on who is signed in, so it can never be prerendered.
 export const dynamic = 'force-dynamic'

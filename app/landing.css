@@ -59,23 +59,6 @@
   outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
-.lp-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--brand-ink);
-}
-.lp-eyebrow::before {
-  content: '';
-  width: 28px;
-  height: 1px;
-  background: currentColor;
-}
-
 /* --- Navigation ----------------------------------------------------------- */
 
 .lp-nav {
@@ -325,15 +308,15 @@
 }
 .lp-ticket dl {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 4px 20px;
   padding: 16px 12px 12px;
   font-family: var(--mono);
 }
 .lp-ticket dt {
-  color: var(--faint);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 13px;
 }
 .lp-ticket dd {
   margin-top: 3px;
@@ -365,46 +348,6 @@
 @keyframes lp-pulse {
   50% {
     box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand) 18%, transparent);
-  }
-}
-
-/* --- Ticker --------------------------------------------------------------- */
-
-.lp-marquee {
-  overflow: hidden;
-  padding: 24px 0;
-  border-block: 1px solid var(--rule);
-}
-.lp-marquee > div {
-  display: flex;
-  width: max-content;
-  animation: lp-marquee 44s linear infinite;
-}
-.lp-marquee:hover > div {
-  animation-play-state: paused;
-}
-.lp-marquee span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  padding-right: 0.5em;
-  font-size: clamp(26px, 3.6vw, 52px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  white-space: nowrap;
-}
-.lp-marquee span[data-outline='true'] {
-  color: transparent;
-  -webkit-text-stroke: 1px var(--muted);
-}
-.lp-marquee b {
-  color: var(--brand);
-  -webkit-text-stroke: 0;
-  font-size: 0.5em;
-}
-@keyframes lp-marquee {
-  to {
-    transform: translateX(-50%);
   }
 }
 
@@ -1213,16 +1156,8 @@ button.lp-piece[data-dragging='true'] {
   border-top: 1px solid var(--rule-strong);
 }
 .lp-menu li {
-  display: grid;
-  grid-template-columns: 52px 1fr;
   padding: 28px 0;
   border-bottom: 1px solid var(--rule);
-}
-.lp-menu li > span {
-  padding-top: 4px;
-  color: var(--brand-ink);
-  font-family: var(--mono);
-  font-size: 13px;
 }
 .lp-menu li > div {
   transition: translate 300ms var(--out);
@@ -1274,9 +1209,6 @@ button.lp-piece[data-dragging='true'] {
   letter-spacing: -0.05em;
   line-height: 0.98;
   text-wrap: balance;
-}
-.lp-cta h2 em {
-  color: inherit;
 }
 .lp-cta p {
   max-width: 480px;
@@ -1467,7 +1399,6 @@ button.lp-piece[data-dragging='true'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-marquee > div,
   .lp-badge svg,
   .lp-xray,
   .lp-line,

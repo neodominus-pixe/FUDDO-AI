@@ -14,13 +14,13 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <title>Something went wrong — FUDDO AI</title>
+        <title>Something went wrong — FUDDO-AI</title>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <StatusPage
           eyebrow="Something went wrong"
-          title="FUDDO AI couldn’t load"
+          title="FUDDO-AI couldn’t load"
           actions={
             <button type="button" className="brand-button" onClick={() => retry()}>
               Try again

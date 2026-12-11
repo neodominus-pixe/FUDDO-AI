@@ -359,13 +359,15 @@
     height: var(--mark-size);
     flex: none;
     border-radius: 26%;
-    box-shadow: 0 6px 16px -6px rgb(226 83 11 / 0.65);
+    background: #fff;
+    border: 1px solid var(--rule);
+    box-shadow: 0 6px 16px -8px rgb(226 83 11 / 0.55);
     transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
   }
   a:hover > .fuddo-logo .fuddo-mark,
   .fuddo-logo:hover .fuddo-mark {
     transform: rotate(-6deg) scale(1.06);
-    box-shadow: 0 10px 22px -6px rgb(226 83 11 / 0.8);
+    box-shadow: 0 10px 22px -8px rgb(226 83 11 / 0.7);
   }
   .fuddo-word {
     display: flex;
@@ -373,23 +375,29 @@
     line-height: 1;
   }
   .fuddo-word b {
-    font-size: calc(var(--mark-size) * 0.46);
+    font-family: var(--font-brand), var(--font-sans), sans-serif;
+    font-size: calc(var(--mark-size) * 0.5);
     font-weight: 800;
-    letter-spacing: -0.03em;
+    letter-spacing: 0.005em;
     color: var(--ink);
   }
-  /* "AI" rides as a small orange tag so the name reads FUDDO first. */
+  /* Like the logo: the second O carries an orange dot, and "-AI" is orange. */
   .fuddo-word i {
     font-style: normal;
-    margin-left: 0.32em;
-    padding: 0.12em 0.34em;
-    border-radius: 4px;
+    color: var(--brand);
+  }
+  .fuddo-o {
+    position: relative;
+  }
+  .fuddo-o::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 0.22em;
+    height: 0.22em;
+    border-radius: 50%;
     background: var(--brand);
-    color: var(--on-brand);
-    font-size: max(12px, 0.62em);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    vertical-align: 0.18em;
   }
   .fuddo-word small {
     margin-top: 4px;

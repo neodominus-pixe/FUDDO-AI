@@ -48,9 +48,8 @@ export default function Process({ onPick }: { onPick: (concept: number) => void 
   return (
     <section className="lp-process" id="process">
       <div className="lp-section-head" data-reveal>
-        <p className="lp-eyebrow">How it works</p>
         <h2>
-          From thought to plate, <em>without the waste.</em>
+          From thought to plate, without the waste.
         </h2>
       </div>
 

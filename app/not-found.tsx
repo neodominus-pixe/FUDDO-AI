@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import StatusPage from '@/components/StatusPage'
 
-export const metadata: Metadata = { title: 'Page not found — FUDDO AI' }
+export const metadata: Metadata = { title: 'Page not found — FUDDO-AI' }
 
 export default function NotFound() {
   return (

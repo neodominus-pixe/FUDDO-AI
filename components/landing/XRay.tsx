@@ -43,9 +43,8 @@ export default function XRay() {
   return (
     <section className="lp-xray-section">
       <div data-reveal>
-        <p className="lp-eyebrow">Sketch to service</p>
         <h2>
-          Every plate keeps <em>its blueprint.</em>
+          Every plate keeps its blueprint.
         </h2>
         <p>
           Run the lens over the plate. Underneath every concept is the geometry it was built on:
@@ -71,7 +70,7 @@ export default function XRay() {
         onKeyDown={key}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/hero/classic-centred.png" alt="A plated duck dish rendered by FUDDO AI" />
+        <img src="/hero/classic-centred.png" alt="A plated duck dish rendered by FUDDO-AI" />
         <div className="lp-lens">
           <svg viewBox="0 0 1200 1200" aria-hidden="true">
             <g className="bp-guides">

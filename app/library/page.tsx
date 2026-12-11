@@ -6,7 +6,7 @@ import { listLibrary } from '@/lib/chef/store'
 import Library from '@/components/chef/Library'
 
 // The consultant's library of dishes the chefs approved.
-export const metadata: Metadata = { title: 'Dish library — FUDDO AI' }
+export const metadata: Metadata = { title: 'Dish library — FUDDO-AI' }
 export const dynamic = 'force-dynamic'
 
 export default async function LibraryPage() {

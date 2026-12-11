@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Geist, Geist_Mono, Montserrat } from 'next/font/google'
 import { themeScript } from '@/lib/theme-script'
 import './globals.css'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
+// The wordmark only: the heavy, wide geometric letters of the logo.
+const brand = Montserrat({ variable: '--font-brand', subsets: ['latin'], weight: '800' })
 
 export const metadata: Metadata = {
-  title: 'FUDDO AI — Plating Studio',
+  title: 'FUDDO-AI — Plating Studio',
   description:
     'Develop plating for a dish, send it to your consultant, and get one decision back — without cooking twelve plates to get there.',
 }
@@ -24,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${brand.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

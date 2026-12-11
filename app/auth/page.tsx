@@ -83,7 +83,7 @@ function AuthForm() {
               ? 'Enter your email and we will send you a link to choose a new password.'
               : signup
                 ? 'Start shaping and sharing your plating concepts.'
-                : 'Sign in to continue to your FUDDO AI studio.'}
+                : 'Sign in to continue to your FUDDO-AI studio.'}
           </p>
           {!forgot && (
             <div className="auth-tabs" role="tablist" aria-label="Sign in or create an account">
