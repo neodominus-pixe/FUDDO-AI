@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:live": "next build && next start -p 3010",
     "lint": "eslint",
     "test": "tsx --conditions=react-server --test tests/unit/*.test.ts",
     "test:db": "tsx --env-file=.env.docker --test tests/integration/*.test.ts",

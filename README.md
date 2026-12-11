@@ -47,7 +47,9 @@ Password-reset emails from the local stack land in the mail catcher at <http://1
 
 ### 2. Hosted Supabase
 
-1. Create a project. Under **SQL editor**, run the six files in `supabase/migrations/` **in order** (or `npx supabase link` then `npx supabase db push`, which does that for you). Each is idempotent and safe to re-run:
+To run this app on your machine against the hosted project, use `npm run start:live` (http://localhost:3010). It is a production build that reads `.env`, so it talks to the hosted database, whereas `npm run dev` (port 3000) reads `.env.development.local` and talks to the local Docker one. Accounts exist separately in each database. If you have a `.env.local`, it overrides `.env` here, so remove it or point it at the hosted project.
+
+1. Create a project. Under **SQL editor**, run all the files in `supabase/migrations/` **in order** (or `npx supabase link` then `npx supabase db push`, which does that for you). Each is idempotent and safe to re-run:
    1. `20260930000000_fuddo_init.sql`: core tables, access rules, functions, storage
    2. `20261001000000_normalized_tables.sql`: relational `dish_components`, `platings`, `reviews` and two reporting views
    3. `20261001000100_columns_and_functions.sql`: extra columns (profile details, project status/tags/archive/link switch/view counts) and functions (my projects, stats, duplicate, rotate link, delete account, admin stats and user detail)
