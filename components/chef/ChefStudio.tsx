@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import Logo from '@/components/Logo'
 import AccountMenu from '@/components/AccountMenu'
 import DishViewer from '@/components/chef/DishViewer'
 import { DEFAULT_TRANSFORM, groupByDay, type Dish, type Transform, type Version } from '@/lib/chef/types'
@@ -255,8 +256,8 @@ function History({
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <div className="flex items-center justify-between">
-        <Link href="/" className="inline-block py-2 text-lg font-extrabold tracking-tight">
-          FUDDO <span className="text-brand">AI</span>
+        <Link href="/" className="-mx-1.5 inline-block px-1.5 py-1.5" aria-label="FUDDO-AI home">
+          <Logo tagline={null} size={32} className="logo-compact" />
         </Link>
         <button type="button" onClick={onClose} className="btn btn-ghost btn-sm lg:hidden" aria-label="Close dishes">
           Close

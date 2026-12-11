@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import Logo from '@/components/Logo'
 import AccountMenu from '@/components/AccountMenu'
 import DishViewer from '@/components/chef/DishViewer'
 import type { LibraryItem } from '@/lib/chef/types'
@@ -35,8 +36,8 @@ export default function Library({ name, items }: { name: string; items: LibraryI
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3 sm:px-6">
-        <Link href="/" className="inline-block py-2 text-lg font-extrabold tracking-tight">
-          FUDDO <span className="text-brand">AI</span>
+        <Link href="/" className="-mx-1.5 inline-block px-1.5 py-1.5" aria-label="FUDDO-AI home">
+          <Logo tagline={null} size={32} className="logo-compact" />
         </Link>
         <AccountMenu name={name} detail="Consultant" />
       </header>

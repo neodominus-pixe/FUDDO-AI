@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Logo from '@/components/Logo'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { AdminData, AdminUser } from '@/lib/admin-types'
@@ -77,7 +78,7 @@ export default function AdminDashboard({ initial, currentId, name }: { initial: 
 
   return <>
   <div className="admin-bar"><div className="admin-bar-inner">
-    <Link href="/" className="admin-brand text-lg font-extrabold tracking-tight">FUDDO <span className="text-brand">AI</span></Link>
+    <Link href="/" className="admin-brand -mx-1.5 px-1.5" aria-label="FUDDO-AI home"><Logo tagline={null} size={32} className="logo-compact" /></Link>
     <div className="admin-actions"><Link href="/studio" className="btn btn-secondary btn-sm"><span>Open<span className="admin-wide-only"> the</span> studio</span></Link><AccountMenu name={name} detail="Administrator" /></div>
   </div></div>
   <main className="admin-shell">

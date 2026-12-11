@@ -434,6 +434,12 @@
     text-transform: uppercase;
     color: var(--faint);
   }
+  /* App headers on narrow screens: the mark alone, so the header keeps one row. */
+  @media (max-width: 419.98px) {
+    .logo-compact .fuddo-word {
+      display: none;
+    }
+  }
 
   /* --- Theme switch ------------------------------------------------------ */
 
