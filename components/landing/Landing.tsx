@@ -8,6 +8,7 @@ import HeroPlate, { CONCEPTS } from '@/components/HeroPlate'
 import PlateLab, { type Pick } from './PlateLab'
 import Process from './Process'
 import XRay from './XRay'
+import Intro from './Intro'
 
 const TICKER = ['Twelve concepts per generation', 'Refine in 3D', 'One review link', 'One decision back', 'A spec for the line', 'Less in the bin']
 
@@ -94,6 +95,7 @@ export default function Landing({ fontClass }: { fontClass: string }) {
 
   return (
     <main className={`lp ${fontClass}`}>
+      <Intro />
       <header className="lp-nav" data-stuck={stuck}>
         <Link href="/" aria-label="FUDDO-AI home">
           <Logo tagline="AI Plating Studio" size={36} />

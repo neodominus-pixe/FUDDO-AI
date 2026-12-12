@@ -59,6 +59,36 @@
   outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
+/* --- First-visit intro ------------------------------------------------------ */
+
+/* Shown only while <html data-intro> is set (see lib/theme-script.ts and Intro.tsx): the logo draws itself
+   (a Remotion composition) and the overlay then fades to reveal the page. */
+.lp-intro {
+  display: none;
+}
+html[data-intro] .lp-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  /* Safety net: if the player never arrives, get out of the way. */
+  animation: lp-intro-bail 300ms ease-out 8s forwards;
+}
+.lp-intro-player {
+  /* Phones get most of the width; short or landscape screens are capped by height. */
+  width: min(90vw, 64svh, 560px) !important;
+  aspect-ratio: 1;
+  height: auto !important;
+}
+@keyframes lp-intro-bail {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 /* --- Navigation ----------------------------------------------------------- */
 
 .lp-nav {
@@ -1266,10 +1296,11 @@ button.lp-piece[data-dragging='true'] {
   align-items: center;
   max-width: calc(1300px - 10vw);
   margin: 0 5vw 92px;
-  padding: clamp(40px, 6vw, 88px);
-  border-radius: 36px;
-  background: linear-gradient(140deg, var(--brand-bright), var(--brand) 70%);
-  color: var(--on-brand);
+  padding: clamp(32px, 5vw, 64px);
+  border-radius: 28px;
+  /* Burnt orange with cream type: the heat-lamp colour, calmer than neon orange with black. Cream on it: 5.1:1+. */
+  background: linear-gradient(150deg, #b8430b, #a83c0a);
+  color: #fff6ec;
   overflow: hidden;
 }
 @media (min-width: 1300px) {
@@ -1278,7 +1309,7 @@ button.lp-piece[data-dragging='true'] {
   }
 }
 .lp-cta h2 {
-  font-size: clamp(36px, 5.2vw, 80px);
+  font-size: clamp(32px, 4.2vw, 60px);
   font-weight: 800;
   letter-spacing: -0.05em;
   line-height: 0.98;
@@ -1286,17 +1317,17 @@ button.lp-piece[data-dragging='true'] {
 }
 .lp-cta p {
   max-width: 480px;
-  margin-top: 20px;
-  font-size: 18px;
+  margin-top: 16px;
+  font-size: 17px;
   line-height: 1.55;
 }
 .lp-badge {
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(150px, 16vw, 210px);
+  width: clamp(132px, 13vw, 176px);
   aspect-ratio: 1;
-  color: var(--on-brand);
+  color: #fff6ec;
 }
 .lp-badge svg {
   position: absolute;
@@ -1317,9 +1348,9 @@ button.lp-piece[data-dragging='true'] {
   width: 46%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--on-brand);
-  color: var(--brand-ink);
-  font-size: 30px;
+  background: #fff6ec;
+  color: #a83c0a;
+  font-size: 26px;
   transition: scale 300ms var(--spring), rotate 300ms var(--spring);
 }
 @media (hover: hover) and (pointer: fine) {

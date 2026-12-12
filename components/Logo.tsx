@@ -8,7 +8,7 @@ import Image from 'next/image'
    The wordmark is real text, not an image, so it inherits the page font and stays selectable and searchable. */
 
 function Mark({ className = '', title }: { className?: string; title?: string }) {
-  return <Image src="/brand/mark.png" width={256} height={256} alt={title ?? ''} className={`fuddo-mark ${className}`} />
+  return <Image src="/brand/mark.png" width={256} height={256} loading="eager" alt={title ?? ''} className={`fuddo-mark ${className}`} />
 }
 
 export default function Logo({
