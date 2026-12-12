@@ -200,9 +200,12 @@
 /* The render leaves its top third empty and stops short of its bottom edge, so
    the square is pulled up under the first line and the second line is pulled
    up under the square: the plate ends up held between the two. */
+/* The hero plate only turns on its own: no drag, no zoom. Pointer, wheel and touch
+   pass through to the page, so scrolling over the plate just scrolls. */
 .lp .hero-stage {
   position: relative;
   z-index: 2;
+  pointer-events: none;
   justify-self: center;
   width: var(--S);
   aspect-ratio: 1;
@@ -236,18 +239,7 @@
 }
 .lp .hero-canvas {
   z-index: 2;
-  cursor: grab;
   animation: lp-fade 420ms ease both;
-}
-.lp .hero-canvas:active {
-  cursor: grabbing;
-}
-/* OrbitControls sets touch-action:none inline, which traps a finger that lands on the
-   hero plate while scrolling the page. On touch, vertical swipes scroll; sideways turns the plate. */
-@media (pointer: coarse) {
-  .lp .hero-canvas canvas {
-    touch-action: pan-y !important;
-  }
 }
 @keyframes lp-fade {
   from {

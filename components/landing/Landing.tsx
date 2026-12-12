@@ -172,7 +172,7 @@ export default function Landing({ fontClass }: { fontClass: string }) {
             </dl>
             <p data-live={live}>
               <i aria-hidden="true" />
-              {live ? 'Live 3D. Drag the plate to turn it.' : 'Rendered by FUDDO-AI'}
+              {live ? 'Live 3D' : 'Rendered by FUDDO-AI'}
             </p>
           </div>
         </div>
