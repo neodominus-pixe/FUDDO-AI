@@ -281,7 +281,7 @@ function History({
                       type="button"
                       onClick={() => onOpen(d.id)}
                       aria-current={d.id === current ? 'page' : undefined}
-                      className="min-h-11 w-full truncate rounded-md px-2 py-2.5 text-left text-sm text-ink hover:bg-raised active:bg-rule aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:shadow-[inset_2px_0_0_var(--brand)] focus-visible:outline-2 focus-visible:outline-brand"
+                      className="min-h-9 pointer-coarse:min-h-11 w-full truncate rounded-md px-2 py-2 text-left text-sm text-ink hover:bg-raised active:bg-rule aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:shadow-[inset_2px_0_0_var(--brand)] focus-visible:outline-2 focus-visible:outline-brand"
                     >
                       {title}
                     </button>
@@ -381,10 +381,10 @@ function Chat({
         ) : null}
         {dish.messages.map((m) =>
           m.sender === 'chef' ? (
-            <div key={m.id} className="ml-auto w-fit max-w-[min(85%,65ch)] space-y-2 rounded-2xl bg-sunken px-4 py-2.5 text-sm">
+            <div key={m.id} className="ml-auto w-fit max-w-[min(85%,65ch)] space-y-2 rounded-2xl bg-sunken px-4 py-3 text-sm">
               {m.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={m.photo} alt="Photo you added" className="max-h-48 rounded-lg object-cover" />
+                <img src={m.photo} alt="Photo you added" className="max-h-48 rounded-[4px] object-cover" />
               ) : null}
               {m.text ? <p>{m.text}</p> : null}
             </div>
@@ -424,7 +424,7 @@ function Chat({
             </button>
           </div>
         ) : null}
-        <div className="flex items-end gap-2 rounded-xl border border-rule-strong bg-raised p-1.5">
+        <div className="flex items-end gap-2 rounded-[14px] border border-rule-strong bg-raised p-1.5">
           <label className="btn btn-secondary btn-md min-h-11 shrink-0 cursor-pointer" title="Add a photo">
             <span aria-hidden="true">+</span>
             <span className="sr-only">Add a photo</span>
@@ -472,7 +472,7 @@ function ImageCard({
     <div className="max-w-md space-y-3 rounded-xl border border-rule bg-raised p-3">
       {version.image ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={version.image} alt={`Dish image, version ${version.number}`} className="aspect-[4/3] w-full rounded-lg bg-sunken object-cover" />
+        <img src={version.image} alt={`Dish image, version ${version.number}`} className="aspect-[4/3] w-full rounded-[4px] bg-sunken object-cover" />
       ) : null}
       {version.status === 'image_ready' ? (
         <>
@@ -551,9 +551,9 @@ function DishPanel({
           >
             {v.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={v.image} alt="" className="size-10 rounded-md bg-stage object-cover" />
+              <img src={v.image} alt="" className="size-10 rounded-sm bg-stage object-cover" />
             ) : (
-              <span className="size-10 rounded-md bg-stage" aria-hidden="true" />
+              <span className="size-10 rounded-sm bg-stage" aria-hidden="true" />
             )}
             <span>
               <span className="block text-sm font-medium">V{v.number}</span>

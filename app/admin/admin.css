@@ -23,7 +23,7 @@
 .admin-heading h1 {
   margin: 0.75rem 0;
   font-size: var(--text-4xl);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.035em;
 }
 .admin-heading > div > p:last-child,
@@ -95,7 +95,7 @@
   border: 1px solid var(--rule-strong);
   background: var(--raised);
   color: var(--ink);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   padding: 0.5rem 1rem;
   font-size: var(--text-xs);
   font-weight: 550;
@@ -124,16 +124,16 @@
 }
 .admin-shell .admin-primary,
 .admin-modal .admin-primary {
-  background: linear-gradient(140deg, var(--brand-bright), var(--brand));
+  background: var(--brand);
   border-color: transparent;
   color: var(--on-brand);
-  font-weight: 650;
-  box-shadow: 0 8px 20px -12px rgb(226 83 11 / 0.9);
+  font-weight: 600;
 }
 .admin-shell .admin-primary:hover,
 .admin-modal .admin-primary:hover {
+  background: color-mix(in srgb, var(--brand) 88%, var(--ink));
+  border-color: transparent;
   color: var(--on-brand);
-  filter: saturate(1.1);
 }
 
 .admin-shell input,
@@ -142,7 +142,7 @@
 .admin-modal select {
   width: 100%;
   border: 1px solid var(--rule-strong);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--ink);
   font: inherit;
@@ -170,13 +170,6 @@
   border: 1px solid var(--rule);
   border-radius: 14px;
   background: var(--raised);
-  transition: border-color 200ms ease, transform 200ms ease;
-}
-@media (hover: hover) {
-  .admin-stats article:hover {
-    border-color: color-mix(in srgb, var(--brand) 45%, transparent);
-    transform: translateY(-3px);
-  }
 }
 .admin-stats p {
   color: var(--muted);
@@ -185,9 +178,9 @@
 .admin-stats strong {
   display: block;
   margin: 12px 0;
-  font-size: 34px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--brand-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -220,7 +213,7 @@
 .admin-tabs button[aria-current] {
   border-bottom: 2px solid var(--brand);
   color: var(--brand-ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .admin-panel {
@@ -266,11 +259,9 @@
 }
 .admin-panel th {
   background: var(--sunken);
-  color: var(--faint);
-  font-weight: 600;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
   white-space: nowrap;
 }
 .admin-panel th,
@@ -312,7 +303,7 @@
   padding: 4px 12px;
   border-radius: 99px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   background: var(--accent-soft);
   color: var(--brand-ink);
@@ -360,13 +351,13 @@
 }
 .admin-empty {
   text-align: center;
-  padding: 52px 20px;
+  padding: 48px 20px;
   color: var(--muted);
 }
 .admin-empty h2 {
   margin-bottom: 12px;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -399,7 +390,7 @@
 .admin-settings h2 {
   margin-bottom: 12px;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .admin-settings dl {
@@ -470,9 +461,9 @@
   background: var(--raised);
 }
 .admin-modal h2 {
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 .admin-modal-head button {
   flex: none;
@@ -515,7 +506,7 @@
 }
 .admin-security h3 {
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .admin-security p {
   margin: 12px 0 16px;
@@ -637,9 +628,7 @@
     margin-bottom: 2px;
     color: var(--faint);
     font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-weight: 500;
   }
   .admin-panel .admin-accounts td select {
     width: 100%;

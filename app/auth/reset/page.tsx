@@ -16,7 +16,6 @@ export default async function ResetPage() {
       <section className="auth-panel">
         <div className="auth-box">
           <Logo tagline={null} size={44} />
-          <p className="land-kicker">Account recovery</p>
           <h2>Choose a new password</h2>
           <p className="auth-intro">
             Signed in as <strong>{user.email}</strong>. Once you save, every other device is signed out.

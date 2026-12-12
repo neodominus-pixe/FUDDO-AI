@@ -73,7 +73,7 @@ export default function Library({ name, items }: { name: string; items: LibraryI
           <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
             {shown.map((i) => (
               <li key={i.versionId} className="flex flex-col gap-3 rounded-xl border border-rule bg-raised p-3">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-rule bg-stage">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-[4px] border border-rule bg-stage">
                   {open === i.versionId && i.model ? (
                     <DishViewer url={i.model} transform={i.transform} />
                   ) : i.image ? (

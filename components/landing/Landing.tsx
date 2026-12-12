@@ -9,6 +9,8 @@ import PlateLab, { type Pick } from './PlateLab'
 import Process from './Process'
 import XRay from './XRay'
 
+const TICKER = ['Twelve concepts per generation', 'Refine in 3D', 'One review link', 'One decision back', 'A spec for the line', 'Less in the bin']
+
 const MENU = [
   ['Twelve directions at once', 'Every generation returns a dozen distinct compositions of the same dish, side by side.'],
   ['A plate you can turn', 'Refine in 3D: drag elements, change portions, take things off, and look at it from the pass.'],
@@ -178,6 +180,17 @@ export default function Landing({ fontClass }: { fontClass: string }) {
         </div>
       </section>
 
+      {/* Decorative: the list is doubled so the strip can loop seamlessly, so screen readers skip it. */}
+      <div className="lp-marquee" aria-hidden="true">
+        <div>
+          {[...TICKER, ...TICKER].map((item, i) => (
+            <span key={i} data-outline={i % 2 === 1}>
+              {item} <b>✦</b>
+            </span>
+          ))}
+        </div>
+      </div>
+
       <section className="lp-lab-section" id="lab">
         <div className="lp-section-head" data-reveal>
           <h2>Plate it yourself. Then let FUDDO.</h2>
@@ -225,7 +238,7 @@ export default function Landing({ fontClass }: { fontClass: string }) {
             </defs>
             <text>
               <textPath href="#lp-ring" textLength="496">
-                Open the studio ✦ Open the studio ✦
+                Open the studio · Open the studio ·
               </textPath>
             </text>
           </svg>

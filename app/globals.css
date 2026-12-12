@@ -33,7 +33,7 @@
   /* Brand -------------------------------------------------------------- */
   /* Two oranges on purpose: `brand` is a fill that carries white text at 4.8:1,
      `brand-ink` is the darker one used when orange is the text itself. */
-  --brand: #e2530b;
+  --brand: #c94a0c; /* white text on it: 4.7:1 */
   --brand-bright: #f97316;
   --brand-ink: #c2410c;
   --brand-soft: #fdead9;
@@ -287,15 +287,13 @@
 
   /* Button Variants */
   .btn-primary {
-    background: linear-gradient(140deg, var(--brand-bright), var(--brand));
+    background: var(--brand);
     border: 1px solid transparent;
     color: var(--on-brand);
-    box-shadow: 0 4px 14px -4px rgb(226 83 11 / 0.6);
   }
   @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover:not(:disabled) {
-      filter: saturate(1.15) brightness(1.05);
-      box-shadow: 0 6px 18px -4px rgb(226 83 11 / 0.75);
+      filter: brightness(1.06);
     }
   }
   .btn-secondary {
@@ -357,8 +355,6 @@
     font-size: 12px;
     line-height: 1.4;
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
     color: var(--faint);
   }
 
@@ -387,14 +383,13 @@
     border-radius: 26%;
     background: #fff;
     border: 1px solid var(--rule);
-    box-shadow: 0 6px 16px -8px rgb(226 83 11 / 0.55);
-    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
+    box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.18);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   @media (hover: hover) and (pointer: fine) {
     a:hover > .fuddo-logo .fuddo-mark,
     .fuddo-logo:hover .fuddo-mark {
       transform: rotate(-6deg) scale(1.06);
-      box-shadow: 0 10px 22px -8px rgb(226 83 11 / 0.7);
     }
   }
   .fuddo-word {
@@ -430,8 +425,6 @@
   .fuddo-word small {
     margin-top: 4px;
     font-size: max(12px, calc(var(--mark-size) * 0.2));
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--faint);
   }
   /* App headers on narrow screens: the mark alone, so the header keeps one row. */
@@ -468,10 +461,10 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: linear-gradient(140deg, var(--brand-bright), var(--brand));
+    background: var(--brand);
     color: var(--on-brand);
-    box-shadow: 0 2px 8px -2px rgb(226 83 11 / 0.8);
-    transition: transform 320ms cubic-bezier(0.34, 1.4, 0.5, 1);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .theme-toggle[data-mode='dark'] .theme-knob {
     transform: translateX(26px);
@@ -725,19 +718,16 @@
   padding: 0.85rem 1.6rem;
   border: 0;
   border-radius: var(--radius-full);
-  background: linear-gradient(140deg, var(--brand-bright), var(--brand));
+  background: var(--brand);
   color: var(--on-brand);
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 12px 28px -14px rgb(226 83 11 / 0.95);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, filter 220ms ease;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .brand-button:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 18px 36px -14px rgb(226 83 11 / 0.95);
-    filter: saturate(1.08);
+    filter: brightness(1.06);
   }
 }
 /* Press feedback for every pointer, touch included: hover is gated above. */
@@ -779,42 +769,6 @@
   background: var(--brand);
   color: var(--on-brand);
   font-size: 12px;
-}
-
-.land-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px 8px 12px;
-  border-radius: 99px;
-  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
-  background: var(--accent-soft);
-  color: var(--brand-ink);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.land-kicker::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--brand);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 25%, transparent);
-  animation: kicker-pulse 2.4s ease-in-out infinite;
-}
-@keyframes kicker-pulse {
-  50% {
-    box-shadow: 0 0 0 7px color-mix(in srgb, var(--brand) 10%, transparent);
-  }
-}
-
-@keyframes ring-breathe {
-  50% {
-    transform: scale(1.04);
-    opacity: 0.7;
-  }
 }
 
 /* ===========================================================================
@@ -865,7 +819,6 @@
   aspect-ratio: 1;
   border: 1px solid color-mix(in srgb, var(--brand) 30%, transparent);
   border-radius: 50%;
-  animation: ring-breathe 7s ease-in-out infinite;
 }
 .auth-rings::after {
   content: '';
@@ -883,9 +836,7 @@
 .auth-art p {
   color: var(--brand-ink);
   font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 .auth-art h1 {
   margin-top: 12px;
@@ -946,9 +897,7 @@
   margin: 16px 0;
   color: var(--faint);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 .auth-box form input {
   display: block;
@@ -981,9 +930,8 @@
   right: 12px;
   top: 21px;
   color: var(--brand-ink);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
 }
 .auth-options {
@@ -1081,22 +1029,12 @@
   background: radial-gradient(circle at 45% 36%, #fff, #e7e1d8 58%, #bdb5aa 60%, var(--rule-strong) 64%, transparent 69%);
   box-shadow: 0 35px 50px -30px var(--shadow-deep);
   transform: rotateX(58deg) rotateZ(-12deg);
-  animation: auth-plate-turn 9s ease-in-out infinite;
-}
-.scan-line {
-  position: absolute;
-  width: 85%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--brand), transparent);
-  box-shadow: 0 0 16px var(--brand);
-  animation: auth-scan 4.5s ease-in-out infinite;
 }
 .phase {
   position: absolute !important;
   color: var(--faint) !important;
   font-size: 12px !important;
-  letter-spacing: 0.2em !important;
-  animation: phase-pulse 4.5s ease-in-out infinite;
+
 }
 .phase-one {
   left: 0;
@@ -1112,42 +1050,6 @@
   bottom: 15%;
   animation-delay: 3s !important;
 }
-@keyframes auth-plate-turn {
-  50% {
-    transform: rotateX(58deg) rotateZ(4deg) scale(1.03);
-  }
-}
-@keyframes auth-scan {
-  0%,
-  100% {
-    top: 15%;
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  75% {
-    top: 82%;
-    opacity: 1;
-  }
-  85% {
-    opacity: 0;
-  }
-}
-@keyframes phase-pulse {
-  0%,
-  100% {
-    opacity: 0.3;
-  }
-  20% {
-    opacity: 1;
-    color: var(--brand-ink) !important;
-  }
-  38% {
-    opacity: 0.3;
-  }
-}
-
 /* --- Touch ----------------------------------------------------------------
    Phones, foldables and tablets. Controls grow to a size a fingertip can hit,
    and form fields stay at 16px because iOS zooms the page in on anything

@@ -76,8 +76,7 @@ function AuthForm() {
       <section className="auth-panel">
         <div className="auth-box">
           <Logo tagline={null} size={44} />
-          <p className="land-kicker">Your creative workspace</p>
-          <h2>{forgot ? 'Reset your password' : signup ? 'Create your account' : 'Welcome back, Chef'}</h2>
+          <h2>{forgot ? 'Reset your password' : signup ? 'Create your account' : 'Sign in'}</h2>
           <p className="auth-intro">
             {forgot
               ? 'Enter your email and we will send you a link to choose a new password.'
@@ -147,7 +146,7 @@ function AuthForm() {
               </p>
             )}
             <button className="brand-button auth-submit" disabled={loading}>
-              {loading ? (forgot ? 'Sending…' : 'Opening your studio…') : forgot ? 'Send reset link →' : signup ? 'Create account →' : 'Sign in →'}
+              {loading ? (forgot ? 'Sending…' : 'Opening your studio…') : forgot ? 'Send reset link' : signup ? 'Create account' : 'Sign in'}
             </button>
             {forgot && (
               <button type="button" className="link-brand mt-3 min-h-11" onClick={() => switchMode('signin')}>

@@ -84,7 +84,7 @@ export default function AccountMenu({
     router.refresh() // drop any server-rendered page that still holds the signed-in user
   }
 
-  const item = 'flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm hover:bg-sunken active:bg-rule focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60'
+  const item = 'flex min-h-9 pointer-coarse:min-h-11 w-full items-center gap-3 rounded-sm px-3 text-left text-sm hover:bg-sunken active:bg-rule focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60'
 
   return (
     <div ref={root} className={`relative ${block ? 'w-full' : ''}`} onKeyDown={onKeyDown}>
@@ -121,7 +121,7 @@ export default function AccountMenu({
             </Link>
           ))}
           {/* The same light and dark switch as everywhere else, kept open so the change is seen as it happens. */}
-          <div className="flex min-h-11 items-center justify-between gap-3 px-3">
+          <div className="flex min-h-9 pointer-coarse:min-h-11 items-center justify-between gap-3 px-3">
             <span className="text-sm">Dark mode</span>
             <ThemeToggle />
           </div>

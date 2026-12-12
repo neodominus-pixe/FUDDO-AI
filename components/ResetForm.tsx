@@ -65,7 +65,7 @@ export default function ResetForm() {
         </p>
       )}
       <button className="brand-button auth-submit" disabled={loading}>
-        {loading ? 'Saving…' : 'Save new password →'}
+        {loading ? 'Saving…' : 'Save new password'}
       </button>
     </form>
   )

@@ -31,17 +31,16 @@ export default function AuthArt() {
             <span className="burger-pin pin-one">01</span>
             <span className="burger-pin pin-two">02</span>
           </div>
-          <div className="scan-line" />
-          <p className="phase phase-one">01 · COMPOSE</p>
-          <p className="phase phase-two">02 · REFINE</p>
-          <p className="phase phase-three">03 · SERVE</p>
+          <p className="phase phase-one">01 Compose</p>
+          <p className="phase phase-two">02 Refine</p>
+          <p className="phase phase-three">03 Serve</p>
         </div>
         <div>
-          <p>DESIGN BEFORE SERVICE</p>
+          <p>Design before service</p>
           <h1>
             Every great plate
             <br />
-            starts with an idea.
+            starts with an idea
           </h1>
         </div>
       </section>

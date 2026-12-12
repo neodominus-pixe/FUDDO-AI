@@ -361,10 +361,10 @@ export default function PlateLab({ pick, onPick }: { pick: Pick; onPick: (concep
 
         <div className="lp-docket-foot">
           <button type="button" className="lp-fire" onClick={() => onPick((pick.concept + 1) % CONCEPT_COUNT)}>
-            <span aria-hidden="true">✦</span> Let FUDDO plate it
+            Let FUDDO plate it
           </button>
           <button type="button" className="lp-take" onClick={enter}>
-            Take this dish to the studio <span aria-hidden="true">→</span>
+            Take this dish to the studio
           </button>
         </div>
       </div>
