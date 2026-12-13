@@ -6,7 +6,8 @@ import type { AdminData } from '../admin-types'
 import type { Role } from '../roles'
 export type { Role }
 
-export type User = { id: string; name: string; email: string; role: Role; createdAt: string }
+/** `avatarUrl` is the profile photo's public address, or null when there is none. */
+export type User = { id: string; name: string; email: string; role: Role; createdAt: string; avatarUrl?: string | null }
 
 /** Errors that map straight onto an HTTP response. */
 export class BackendError extends Error {

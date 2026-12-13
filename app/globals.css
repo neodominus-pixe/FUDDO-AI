@@ -1160,3 +1160,43 @@ h3.eyebrow {
     min-height: 44px;
   }
 }
+
+/* The studio's empty dish panel: a porcelain plate waiting at the pass, its well marked by a dashed ring.
+   It stays porcelain in both themes, because it is an object, not a surface. */
+.studio-plate {
+  position: relative;
+  width: min(240px, 70%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 46% 40%, #ffffff 0%, #f6f1ea 55%, #e7dfd4 70%, #f8f4ee 72%, #ede5da 100%);
+  box-shadow:
+    0 0 0 1px rgb(60 40 20 / 0.08),
+    0 28px 48px -24px var(--shadow-deep);
+}
+.studio-plate::after {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: 1.5px dashed rgb(120 90 60 / 0.28);
+}
+
+
+/* Settings pop-up: the page behind dims; the panel settles in once, quickly. */
+.settings-dialog::backdrop {
+  background: rgb(13 12 11 / 0.7);
+}
+.settings-dialog[open] {
+  animation: settings-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes settings-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-dialog[open] {
+    animation: none;
+  }
+}

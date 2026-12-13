@@ -6,23 +6,57 @@ import Logo from '@/components/Logo'
 import AccountMenu from '@/components/AccountMenu'
 import DishViewer from '@/components/chef/DishViewer'
 import { DEFAULT_TRANSFORM, groupByDay, type Dish, type Transform, type Version } from '@/lib/chef/types'
-import { ROLE_LABELS, type Role } from '@/lib/roles'
+import { type Role } from '@/lib/roles'
+import { useMediaQuery } from '@/lib/client/hooks'
 
 // The chef studio: history on the left, the chat in the middle, the dish and its versions on the right.
 // Below 1024px the history becomes a drawer and the chat and the 3D view share the screen as two tabs.
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PHOTO_MAX_BYTES = 12 * 1024 * 1024
+// Starting points for an empty studio: tapping one fills the message box, so the chef edits before sending.
+const STARTERS = [
+  'Seared duck breast, celeriac purée, cherry jus',
+  'Burrata, heirloom tomatoes, basil oil',
+  'Miso black cod, pickled cucumber, sesame',
+]
 
 /** A new dish before its first message: the server creates it when that message is sent. */
 const DRAFT: Dish = { id: '', title: 'New dish', updatedAt: '', messages: [], versions: [] }
 
-export default function ChefStudio({ name, role, initialDishes }: { name: string; role: Role; initialDishes: Dish[] }) {
+export default function ChefStudio({
+  name,
+  email,
+  avatarUrl,
+  role,
+  initialDishes,
+}: {
+  name: string
+  email: string
+  avatarUrl: string | null
+  role: Role
+  initialDishes: Dish[]
+}) {
   const [dishes, setDishes] = useState(initialDishes)
   const [dishId, setDishId] = useState<string | null>(initialDishes[0]?.id ?? null)
   const [versionPick, setVersionPick] = useState<Record<string, string>>({})
   const [tab, setTab] = useState<'chat' | 'model'>('chat')
   const [drawer, setDrawer] = useState(false)
+  // Desktop only: the sidebar can fold to a slim rail. The choice is remembered in this browser.
+  const [collapsed, setCollapsed] = useState(false)
+  useEffect(() => {
+    // localStorage only exists in the browser, so the saved choice is read after the first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCollapsed(localStorage.getItem('fuddo-sidebar') === 'collapsed')
+  }, [])
+  function toggleSidebar() {
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem('fuddo-sidebar', c ? 'open' : 'collapsed')
+      } catch {}
+      return !c
+    })
+  }
   const [opening, setOpening] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
 
@@ -40,6 +74,25 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
     setOpenError(null)
     setDrawer(false)
     setTab('chat')
+  }
+
+  // Renamed at once in the list; put back if the server refuses.
+  async function renameDish(id: string, title: string): Promise<string | null> {
+    const before = dishes.find((d) => d.id === id)?.title
+    setDishes((all) => all.map((d) => (d.id === id ? { ...d, title } : d)))
+    const res = await fetch(`/api/chef/dishes/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) }).catch(() => null)
+    if (res?.ok) return null
+    setDishes((all) => all.map((d) => (d.id === id && before ? { ...d, title: before } : d)))
+    return (await res?.json().catch(() => null))?.error ?? 'Could not rename the dish. Check your connection and try again.'
+  }
+
+  // Gone from the list only once the server has deleted it; deleting the open dish leaves a fresh one.
+  async function deleteDish(id: string): Promise<string | null> {
+    const res = await fetch(`/api/chef/dishes/${id}`, { method: 'DELETE' }).catch(() => null)
+    if (!res?.ok) return (await res?.json().catch(() => null))?.error ?? 'Could not delete the dish. Check your connection and try again.'
+    setDishes((all) => all.filter((d) => d.id !== id))
+    if (dishId === id) newDish()
+    return null
   }
 
   async function openDish(id: string) {
@@ -145,7 +198,9 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-paper text-ink lg:grid lg:grid-cols-[248px_minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div
+      className={`flex h-dvh flex-col bg-paper text-ink lg:grid lg:transition-[grid-template-columns] lg:duration-200 lg:ease-out ${collapsed ? 'lg:grid-cols-[52px_minmax(0,1fr)_minmax(0,1.1fr)]' : 'lg:grid-cols-[248px_minmax(0,1fr)_minmax(0,1.1fr)]'}`}
+    >
       {/* Phone and tablet: a bar with the drawer button, the dish name and the two tabs. */}
       <header className="flex items-center gap-2 border-b border-rule px-3 py-2 lg:hidden">
         <button type="button" onClick={() => setDrawer(true)} className="btn btn-secondary btn-sm" aria-label="Open dishes" aria-expanded={drawer}>
@@ -165,13 +220,19 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
       {drawer ? <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setDrawer(false)} aria-hidden="true" /> : null}
       <History
         name={name}
+        email={email}
+        avatarUrl={avatarUrl}
         role={role}
+        collapsed={collapsed}
+        onToggle={toggleSidebar}
         dishes={dishes}
         current={dishId}
         open={drawer}
         onClose={() => setDrawer(false)}
         onNew={newDish}
         onOpen={openDish}
+        onRename={renameDish}
+        onDelete={deleteDish}
       />
 
       <section className={`${tab === 'chat' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col border-rule lg:flex lg:border-r`} aria-label="Chat">
@@ -219,9 +280,16 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
             saveState={saveState}
           />
         ) : (
-          <p className="m-auto max-w-xs p-8 text-center text-sm text-muted">
-            The dish appears here once you describe it in the chat.
-          </p>
+          <div className="m-auto flex w-full max-w-sm flex-col items-center p-8">
+            {/* An empty plate at the pass: where the dish lands once it is described. */}
+            <div className="studio-plate" aria-hidden="true" />
+            <p className="mt-8 text-sm font-medium">Your dish is plated here</p>
+            <ol className="mt-4 w-full max-w-64 list-decimal space-y-1.5 pl-5 text-sm text-muted marker:text-brand-ink">
+              <li>Describe it in the chat</li>
+              <li>Approve the dish image</li>
+              <li>Build the 3D model and approve it for consultants</li>
+            </ol>
+          </div>
         )}
       </section>
     </div>
@@ -230,74 +298,260 @@ export default function ChefStudio({ name, role, initialDishes }: { name: string
 
 function History({
   name,
+  email,
+  avatarUrl,
   role,
+  collapsed,
+  onToggle,
   dishes,
   current,
   open,
   onClose,
   onNew,
   onOpen,
+  onRename,
+  onDelete,
 }: {
   name: string
+  email: string
+  avatarUrl: string | null
   role: Role
+  /** Desktop: folded to a rail with the toggle, a new-dish button and the avatar. */
+  collapsed: boolean
+  onToggle: () => void
   dishes: Dish[]
   current: string | null
   open: boolean
   onClose: () => void
   onNew: () => void
   onOpen: (id: string) => void
+  /** Resolve to an error message to show, or null when it worked. */
+  onRename: (id: string, title: string) => Promise<string | null>
+  onDelete: (id: string) => Promise<string | null>
 }) {
   const groups = useMemo(() => groupByDay(dishes), [dishes])
+  // The rail is a desktop layout; the phone drawer always opens in full.
+  const desktop = useMediaQuery('(min-width: 1024px)')
+  const rail = collapsed && desktop
+  const [error, setError] = useState<string | null>(null)
+
+  async function run(action: Promise<string | null>) {
+    setError(null)
+    setError(await action)
+  }
 
   return (
     <aside
-      className={`${open ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col gap-4 border-r border-rule bg-sunken p-4 text-ink lg:static lg:z-auto lg:flex lg:w-auto`}
+      className={`${open ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-rule bg-sunken text-ink lg:static lg:z-auto lg:flex lg:w-auto`}
       aria-label="Dishes"
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
-      <div className="flex items-center justify-between">
-        <Link href="/" className="-mx-1.5 inline-block px-1.5 py-1.5" aria-label="FUDDO-AI home">
-          <Logo tagline={null} size={32} className="logo-compact" />
-        </Link>
-        <button type="button" onClick={onClose} className="btn btn-ghost btn-sm lg:hidden" aria-label="Close dishes">
-          Close
+      {/* Same height and divider as the chat's title bar beside it, so the two read as one header. */}
+      <div className={`flex h-14 shrink-0 items-center gap-1 border-b border-rule ${rail ? 'justify-center' : 'px-3'}`}>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={rail ? 'Open sidebar' : 'Close sidebar'}
+          aria-expanded={!rail}
+          title={rail ? 'Open sidebar' : 'Close sidebar'}
+          className="hidden size-9 shrink-0 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-brand lg:grid"
+        >
+          <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" />
+            <path d="M7.75 3.75v12.5" />
+          </svg>
         </button>
+        {rail ? null : (
+          <Link href="/" className="inline-block px-1 py-1.5" aria-label="FUDDO-AI home">
+            <Logo tagline={null} size={28} className="logo-compact" />
+          </Link>
+        )}
+        {rail ? null : (
+          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm ml-auto lg:hidden" aria-label="Close dishes">
+            Close
+          </button>
+        )}
       </div>
 
-      <button type="button" onClick={onNew} className="btn btn-primary btn-md w-full">
-        New dish
-      </button>
-
-      <nav className="-mx-1 flex-1 overflow-y-auto overscroll-contain px-1" aria-label="Your dishes">
-        {groups.map((group) => (
-          <div key={group.label} className="mb-4">
-            <h2 className="mb-1 px-2 text-xs text-muted">{group.label}</h2>
-            <ul className="space-y-1">
-              {group.dishes.map((d) => {
-                const title = dishes.find((x) => x.id === d.id)?.title ?? ''
-                return (
-                  <li key={d.id}>
-                    <button
-                      type="button"
-                      onClick={() => onOpen(d.id)}
-                      aria-current={d.id === current ? 'page' : undefined}
-                      className="min-h-9 pointer-coarse:min-h-11 w-full truncate rounded-md px-2 py-2 text-left text-sm text-ink hover:bg-raised active:bg-rule aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:shadow-[inset_2px_0_0_var(--brand)] focus-visible:outline-2 focus-visible:outline-brand"
-                    >
-                      {title}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+      {rail ? null : (
+        <>
+          <div className="px-3 pt-3">
+            <button
+              type="button"
+              onClick={onNew}
+              className="flex min-h-9 pointer-coarse:min-h-11 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium hover:bg-raised active:bg-rule focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              <span className="grid size-6 place-items-center rounded-full bg-brand text-on-brand" aria-hidden="true">
+                <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M10 4.5v11M4.5 10h11" />
+                </svg>
+              </span>
+              New dish
+            </button>
           </div>
-        ))}
-        {dishes.length === 0 ? <p className="px-2 text-sm text-muted">No dishes yet. Your first one appears here.</p> : null}
-      </nav>
 
-      <div className="border-t border-rule pt-3">
-        <AccountMenu name={name} detail={ROLE_LABELS[role]} links={role === 'admin' ? [{ href: '/admin', label: 'Admin panel' }] : []} placement="up" block />
-      </div>
+          <nav className="flex-1 overflow-y-auto overscroll-contain px-3 pt-4" aria-label="Your dishes">
+            {error ? (
+              <p role="alert" className="mb-3 px-2 text-xs text-danger">
+                {error}
+              </p>
+            ) : null}
+            {groups.map((group) => (
+              <div key={group.label} className="mb-4">
+                <h2 className="mb-1 px-2 text-xs text-muted">{group.label}</h2>
+                <ul className="space-y-0.5">
+                  {group.dishes.map((d) => (
+                    <DishRow
+                      key={d.id}
+                      title={dishes.find((x) => x.id === d.id)?.title ?? ''}
+                      current={d.id === current}
+                      onOpen={() => onOpen(d.id)}
+                      onRename={(title) => run(onRename(d.id, title))}
+                      onDelete={() => run(onDelete(d.id))}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {dishes.length === 0 ? <p className="px-2 text-sm text-muted">No dishes yet. Your first one appears here.</p> : null}
+          </nav>
+
+          <div className="border-t border-rule p-3">
+            <AccountMenu
+              name={name}
+              email={email}
+              avatarUrl={avatarUrl}
+              links={role === 'admin' ? [{ href: '/admin', label: 'Admin panel' }] : []}
+              placement="up"
+              block
+            />
+          </div>
+        </>
+      )}
     </aside>
+  )
+}
+
+// One dish in the sidebar. A "…" button (on hover, for the open dish, and always on touch screens) opens Rename and
+// Delete. Rename edits the name in place: Enter saves, Escape cancels, clicking away saves.
+function DishRow({
+  title,
+  current,
+  onOpen,
+  onRename,
+  onDelete,
+}: {
+  title: string
+  current: boolean
+  onOpen: () => void
+  onRename: (title: string) => void
+  onDelete: () => void
+}) {
+  const [menu, setMenu] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(title)
+  const root = useRef<HTMLLIElement>(null)
+
+  useEffect(() => {
+    if (!menu) return
+    const away = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setMenu(false)
+    }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [menu])
+
+  function save() {
+    setEditing(false)
+    const next = draft.trim()
+    if (next && next !== title) onRename(next)
+    else setDraft(title)
+  }
+
+  const item = 'flex min-h-10 pointer-coarse:min-h-11 w-full items-center rounded-md px-3 text-left text-sm hover:bg-sunken active:bg-rule focus-visible:outline-2 focus-visible:outline-brand'
+
+  return (
+    <li
+      ref={root}
+      className="group relative"
+      onKeyDown={(e) => {
+        // Escape closes this row's menu or edit first, not the whole drawer.
+        if (e.key === 'Escape' && (menu || editing)) {
+          e.stopPropagation()
+          setMenu(false)
+          setEditing(false)
+          setDraft(title)
+        }
+      }}
+    >
+      {editing ? (
+        <input
+          autoFocus
+          value={draft}
+          maxLength={200}
+          aria-label="Dish name"
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+          className="min-h-9 w-full rounded-md border border-brand bg-raised px-2 text-sm outline-none"
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-current={current ? 'page' : undefined}
+          className="min-h-9 pointer-coarse:min-h-11 w-full truncate rounded-md py-2 pl-2 pr-9 text-left text-sm text-ink hover:bg-raised active:bg-rule aria-[current=page]:bg-raised aria-[current=page]:font-medium focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          {title}
+        </button>
+      )}
+      {editing ? null : (
+        <button
+          type="button"
+          onClick={() => setMenu((m) => !m)}
+          aria-label={`Options for ${title}`}
+          aria-haspopup="menu"
+          aria-expanded={menu}
+          className={`absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-rule hover:text-ink focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-brand pointer-coarse:opacity-100 ${menu || current ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+        >
+          <svg viewBox="0 0 20 20" className="size-4" fill="currentColor" aria-hidden="true">
+            <circle cx="4.5" cy="10" r="1.5" />
+            <circle cx="10" cy="10" r="1.5" />
+            <circle cx="15.5" cy="10" r="1.5" />
+          </svg>
+        </button>
+      )}
+      {menu ? (
+        <div role="menu" aria-label={`${title} options`} className="absolute right-0 top-full z-50 mt-1 w-44 rounded-xl border border-rule bg-raised p-1.5 shadow-[0_12px_32px_var(--shadow-deep)]">
+          <button
+            type="button"
+            role="menuitem"
+            autoFocus
+            className={item}
+            onClick={() => {
+              setMenu(false)
+              setDraft(title)
+              setEditing(true)
+            }}
+          >
+            Rename
+          </button>
+          {/* The destructive action sits apart from the safe one. */}
+          <div className="my-1.5 border-t border-rule" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className={`${item} text-danger hover:bg-danger-soft`}
+            onClick={() => {
+              setMenu(false)
+              if (confirm(`Delete “${title}”? Its chat, images and 3D models are deleted too. This cannot be undone.`)) onDelete()
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      ) : null}
+    </li>
   )
 }
 
@@ -377,7 +631,29 @@ function Chat({
       <h1 className="hidden border-b border-rule px-6 py-4 text-base font-semibold lg:block">{dish.title}</h1>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6" aria-live="polite">
         {dish.messages.length === 0 ? (
-          <p className="pt-8 text-center text-sm text-muted">Describe the dish, or add a photo of one, to get its first image.</p>
+          <div className="mx-auto max-w-md pt-10 sm:pt-20">
+            <h2 className="text-2xl font-semibold tracking-tight">What are you plating?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Name the components, or add a photo of a plate you have made. You get a dish image first, then a 3D model.
+            </p>
+            <p className="mt-8 text-xs text-muted">Start from one of these</p>
+            <ul className="mt-3 flex flex-col items-start gap-2">
+              {STARTERS.map((s) => (
+                <li key={s}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setText(s)
+                      input.current?.focus()
+                    }}
+                    className="min-h-11 rounded-2xl rounded-bl-md border border-rule bg-raised px-4 py-2.5 text-left text-sm transition-colors pointer-fine:hover:border-brand pointer-fine:hover:text-brand-ink active:bg-sunken"
+                  >
+                    {s}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         {dish.messages.map((m) =>
           m.sender === 'chef' ? (

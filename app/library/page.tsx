@@ -13,5 +13,5 @@ export default async function LibraryPage() {
   const user = await currentUser()
   if (!user) redirect('/auth?next=/library')
   if (user.role !== 'consultant') redirect(user.role === 'chef' ? '/studio' : '/')
-  return <Library name={user.name} items={await listLibrary(await userClient())} />
+  return <Library name={user.name} email={user.email} avatarUrl={user.avatarUrl ?? null} items={await listLibrary(await userClient())} />
 }

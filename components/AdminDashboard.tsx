@@ -20,7 +20,7 @@ function Modal({ title, children, close, busy }: { title: string; children: Reac
   return <dialog className="admin-modal" ref={ref} aria-labelledby="admin-dialog-title" onCancel={e => { e.preventDefault(); if (!busy) close() }}><div className="admin-modal-head"><h2 id="admin-dialog-title">{title}</h2><button type="button" aria-label="Close dialog" disabled={busy} onClick={close}>✕</button></div>{children}</dialog>
 }
 
-export default function AdminDashboard({ initial, currentId, name }: { initial: AdminData; currentId: string; name: string }) {
+export default function AdminDashboard({ initial, currentId, name, email, avatarUrl }: { initial: AdminData; currentId: string; name: string; email: string; avatarUrl: string | null }) {
   const router = useRouter()
   const [data, setData] = useState(initial)
   const [tab, setTab] = useState<Tab>('Accounts')
@@ -79,7 +79,7 @@ export default function AdminDashboard({ initial, currentId, name }: { initial: 
   return <>
   <div className="admin-bar"><div className="admin-bar-inner">
     <Link href="/" className="admin-brand -mx-1.5 px-1.5" aria-label="FUDDO-AI home"><Logo tagline={null} size={32} className="logo-compact" /></Link>
-    <div className="admin-actions"><Link href="/studio" className="btn btn-secondary btn-sm"><span>Open<span className="admin-wide-only"> the</span> studio</span></Link><AccountMenu name={name} detail="Administrator" /></div>
+    <div className="admin-actions"><Link href="/studio" className="btn btn-secondary btn-sm"><span>Open<span className="admin-wide-only"> the</span> studio</span></Link><AccountMenu name={name} email={email} avatarUrl={avatarUrl} /></div>
   </div></div>
   <main className="admin-shell">
     <header className="admin-heading">

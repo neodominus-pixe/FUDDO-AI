@@ -435,6 +435,25 @@ suite('chef studio chat', () => {
     assert.equal((await b.get(`/api/chef/dishes/${dish.id}`)).status, 404)
     assert.equal((await say(b, 'Add cream', { dishId: dish.id })).status, 404, 'nor write into it')
   })
+
+  it('renames and deletes only the chef’s own dishes, and deleting removes the dish’s files', async () => {
+    const { s: a, id: aId } = await signUp('Tidy Chef A')
+    const { s: b } = await signUp('Tidy Chef B')
+    const dish = (await say(a, 'A plum tart')).data.dish
+    assert.equal((await b.patch(`/api/chef/dishes/${dish.id}`, { title: 'Mine now' })).status, 404, 'another chef cannot rename it')
+    assert.equal((await b.request(`/api/chef/dishes/${dish.id}`, { method: 'DELETE' })).status, 404, 'nor delete it')
+
+    const renamed = await a.patch(`/api/chef/dishes/${dish.id}`, { title: '  Plum tart, almond cream  ' })
+    assert.equal(renamed.status, 200)
+    assert.equal(renamed.data.title, 'Plum tart, almond cream')
+    assert.equal((await a.patch(`/api/chef/dishes/${dish.id}`, { title: '   ' })).status, 400, 'a blank name is refused')
+
+    const folder = `${aId}/${dish.id}`
+    assert.ok(((await service().storage.from('images').list(folder)).data ?? []).length > 0, 'the dish image is stored')
+    assert.equal((await a.request(`/api/chef/dishes/${dish.id}`, { method: 'DELETE' })).status, 200)
+    assert.equal((await a.get(`/api/chef/dishes/${dish.id}`)).status, 404, 'the dish is gone')
+    assert.equal(((await service().storage.from('images').list(folder)).data ?? []).length, 0, 'and so is its image')
+  })
 })
 
 suite('chef studio 3D builds', () => {
@@ -610,4 +629,48 @@ suite('chef studio launch checks', () => {
     for (const field of ['tripo_task_id', 'image_path', 'model_path', 'chef_id']) assert.ok(!json.includes(field), `${field} is not in the API answer`)
   })
 
+})
+
+suite('settings: profile', () => {
+  it('saves first and last name and a unique username, and shows them back', async () => {
+    assert.equal((await new Session().get('/api/account')).status, 401)
+    const { s } = await signUp('Profile Chef')
+    const before = await s.get('/api/account')
+    assert.equal(before.status, 200)
+    assert.equal(before.data.profile.firstName, 'Profile')
+    assert.equal(before.data.profile.lastName, 'Chef')
+
+    const handle = `chef.${Date.now().toString(36)}`
+    const saved = await s.patch('/api/account', { firstName: ' Nadia ', lastName: 'Haddad', username: handle.toUpperCase() })
+    assert.equal(saved.status, 200)
+    assert.equal(saved.data.name, 'Nadia Haddad', 'the name shown across the app follows the two parts')
+    assert.equal(saved.data.username, handle, 'usernames are stored lower-case')
+    assert.equal((await s.get('/api/auth/me')).data.user.name, 'Nadia Haddad')
+
+    const { s: other } = await signUp('Other Chef')
+    assert.equal((await other.patch('/api/account', { firstName: 'Other', lastName: '', username: handle })).status, 409, 'a taken username is refused')
+    assert.equal((await other.patch('/api/account', { firstName: 'Other', lastName: '', username: 'no spaces allowed' })).status, 400)
+    assert.equal((await other.patch('/api/account', { firstName: '  ', lastName: '', username: '' })).status, 400, 'a first name is required')
+  })
+
+  it('uploads a real photo, refuses anything that is not one, and removes it', async () => {
+    const { s } = await signUp('Photo Chef')
+    const upload = (bytes: Uint8Array, type: string) => {
+      const form = new FormData()
+      form.set('photo', new Blob([Buffer.from(bytes)], { type }), 'me.png')
+      return s.request('/api/account/photo', { method: 'POST', body: form })
+    }
+    assert.equal((await upload(new TextEncoder().encode('not an image at all'), 'image/png')).status, 400, 'the bytes decide, not the claimed type')
+
+    const ok = await upload(PNG, 'image/png')
+    assert.equal(ok.status, 200)
+    assert.ok(ok.data.avatarUrl, 'it has an address')
+    assert.equal((await fetch(ok.data.avatarUrl)).status, 200, 'and the photo is served')
+    assert.equal((await s.get('/api/account')).data.profile.avatarUrl, ok.data.avatarUrl)
+
+    const removed = await s.request('/api/account/photo', { method: 'DELETE' })
+    assert.equal(removed.status, 200)
+    assert.equal((await s.get('/api/account')).data.profile.avatarUrl, null)
+    assert.equal((await fetch(ok.data.avatarUrl)).status === 200, false, 'the old file is gone')
+  })
 })

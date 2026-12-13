@@ -87,12 +87,18 @@ export function requireService(): SupabaseClient {
   return s
 }
 
+/** A profile photo's public address (the media bucket is public), or null. The profile row is read with select('*'),
+ *  so this also works on a database the profile-settings migration has not reached yet. */
+export function avatarUrl(sb: SupabaseClient, path: unknown): string | null {
+  return typeof path === 'string' && path ? sb.storage.from('media').getPublicUrl(path).data.publicUrl : null
+}
+
 // One lookup per request, however many layouts and pages ask who is signed in.
 const readCurrentUser = cache(async (): Promise<User | null> => {
   const sb = await userClient()
   const { data, error } = await sb.auth.getUser()
   if (error || !data.user) return null
-  const { data: profile } = await sb.from('profiles').select('name, role, disabled, created_at').eq('id', data.user.id).maybeSingle()
+  const { data: profile } = await sb.from('profiles').select('*').eq('id', data.user.id).maybeSingle()
   if (!profile || profile.disabled) return null
   return {
     id: data.user.id,
@@ -100,6 +106,7 @@ const readCurrentUser = cache(async (): Promise<User | null> => {
     email: data.user.email ?? '',
     role: profile.role,
     createdAt: profile.created_at,
+    avatarUrl: avatarUrl(sb, profile.avatar_path),
   }
 })
 
@@ -286,7 +293,7 @@ export const supabaseBackend: Backend = {
 async function readCurrentUserUncached(sb: SupabaseClient): Promise<User | null> {
   const { data } = await sb.auth.getUser()
   if (!data.user) return null
-  const { data: profile } = await sb.from('profiles').select('name, role, disabled, created_at').eq('id', data.user.id).maybeSingle()
+  const { data: profile } = await sb.from('profiles').select('*').eq('id', data.user.id).maybeSingle()
   if (!profile || profile.disabled) return null
-  return { id: data.user.id, name: profile.name, email: data.user.email ?? '', role: profile.role, createdAt: profile.created_at }
+  return { id: data.user.id, name: profile.name, email: data.user.email ?? '', role: profile.role, createdAt: profile.created_at, avatarUrl: avatarUrl(sb, profile.avatar_path) }
 }

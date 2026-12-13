@@ -21,5 +21,5 @@ export default async function StudioPage() {
   const sb = await userClient()
   const dishes = await listDishes(sb, user.id)
   const first = dishes[0] ? await getDish(sb, dishes[0].id) : null
-  return <ChefStudio name={user.name} role={user.role} initialDishes={first ? [first, ...dishes.slice(1)] : dishes} />
+  return <ChefStudio name={user.name} email={user.email} avatarUrl={user.avatarUrl ?? null} role={user.role} initialDishes={first ? [first, ...dishes.slice(1)] : dishes} />
 }

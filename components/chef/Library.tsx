@@ -10,7 +10,7 @@ import type { LibraryItem } from '@/lib/chef/types'
 // The consultant's library: every dish a chef approved. Opening one loads its 3D model (not before, so the page stays
 // light); "Pick" saves the choice for this consultant, and picking again takes it back.
 
-export default function Library({ name, items }: { name: string; items: LibraryItem[] }) {
+export default function Library({ name, email, avatarUrl, items }: { name: string; email: string; avatarUrl: string | null; items: LibraryItem[] }) {
   const [picked, setPicked] = useState(() => new Set(items.filter((i) => i.picked).map((i) => i.versionId)))
   const [open, setOpen] = useState<string | null>(null)
   const [view, setView] = useState<'all' | 'picked'>('all')
@@ -39,7 +39,7 @@ export default function Library({ name, items }: { name: string; items: LibraryI
         <Link href="/" className="-mx-1.5 inline-block px-1.5 py-1.5" aria-label="FUDDO-AI home">
           <Logo tagline={null} size={32} className="logo-compact" />
         </Link>
-        <AccountMenu name={name} detail="Consultant" />
+        <AccountMenu name={name} email={email} avatarUrl={avatarUrl} />
       </header>
 
       <main className="mx-auto max-w-6xl p-4 sm:p-6">
