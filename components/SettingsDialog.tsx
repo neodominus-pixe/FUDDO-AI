@@ -9,7 +9,15 @@ import ThemeToggle from '@/components/ThemeToggle'
 // it and the page behind cannot be clicked.
 
 type Profile = { firstName: string; lastName: string; username: string; email: string; role: string; avatarUrl: string | null }
-type Section = 'profile' | 'appearance'
+type Section = 'profile' | 'ai' | 'appearance'
+type AiState = { provider: string | null; sampleMode: boolean; providers: { id: string; name: string; ready: boolean }[] }
+
+// Where each AI sends the chef's words and photos, said once, where the choice is made.
+const AI_NOTES: Record<string, string> = {
+  claude: 'Your messages and photos go to Anthropic. Dish images are drawn by OpenAI or Gemini.',
+  openai: 'Your messages, photos and dish images go to OpenAI.',
+  gemini: 'Your messages, photos and dish images go to Google.',
+}
 
 const ROLE_NAMES: Record<string, string> = { chef: 'Chef', consultant: 'Consultant', admin: 'Administrator' }
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp'
@@ -56,10 +64,11 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
             <nav className="shrink-0 border-rule p-3 sm:w-52 sm:border-r max-sm:border-b" aria-label="Settings sections">
               <ul className="flex gap-1 sm:flex-col">
                 <NavItem icon={<UserIcon />} label="Profile" active={section === 'profile'} onClick={() => setSection('profile')} />
+                <NavItem icon={<SparkIcon />} label="AI" active={section === 'ai'} onClick={() => setSection('ai')} />
                 <NavItem icon={<PaletteIcon />} label="Appearance" active={section === 'appearance'} onClick={() => setSection('appearance')} />
               </ul>
             </nav>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{section === 'profile' ? <ProfileSection /> : <AppearanceSection />}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{section === 'profile' ? <ProfileSection /> : section === 'ai' ? <AiSection /> : <AppearanceSection />}</div>
           </div>
         </div>
       ) : null}
@@ -257,6 +266,79 @@ function ProfileSection() {
   )
 }
 
+function AiSection() {
+  const [ai, setAi] = useState<AiState | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    fetch('/api/account')
+      .then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => null) }))
+      .then(({ ok, body }) => {
+        if (!live) return
+        if (!ok || !body?.ai) return setError(body?.error ?? 'Could not load your AI settings. Try again.')
+        setAi(body.ai)
+      })
+      .catch(() => live && setError('Could not load your AI settings. Check your connection and try again.'))
+    return () => {
+      live = false
+    }
+  }, [])
+
+  async function choose(id: string) {
+    if (!ai) return
+    const before = ai.provider
+    setAi({ ...ai, provider: id })
+    setSaved(false)
+    setError(null)
+    const res = await fetch('/api/account', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aiProvider: id }) }).catch(() => null)
+    if (res?.ok) return setSaved(true)
+    const body = await res?.json().catch(() => null)
+    setAi((a) => (a ? { ...a, provider: before } : a))
+    setError(body?.error ?? 'Could not save your choice. Try again.')
+  }
+
+  if (error && !ai) return <p className="p-6 text-sm text-danger">{error}</p>
+  if (!ai) return <p className="p-6 text-sm text-muted" role="status">Loading your AI settings…</p>
+
+  return (
+    <div className="px-6 pb-6 pt-5 max-sm:px-4">
+      <h3 className="text-base font-semibold">AI</h3>
+      <p className="mt-1 max-w-prose text-sm text-muted">The AI that reads your messages in the studio and plans each dish. You can change it at any time.</p>
+      {ai.sampleMode ? (
+        <p className="mt-4 max-w-prose rounded-lg border border-rule bg-sunken px-3 py-2 text-sm">
+          Free samples are on: the studio answers with sample images and models, and nothing is charged.
+        </p>
+      ) : null}
+      <fieldset className="mt-5">
+        <legend className="sr-only">Choose the studio’s AI</legend>
+        <div className="flex flex-col gap-2">
+          {ai.providers.map((p) => (
+            <label
+              key={p.id}
+              className={`flex items-start gap-3 rounded-lg border p-3 ${ai.provider === p.id ? 'border-brand shadow-[0_0_0_1px_var(--brand)]' : 'border-rule'} ${p.ready ? 'cursor-pointer hover:bg-sunken' : 'opacity-60'}`}
+            >
+              <input type="radio" name="ai-provider" value={p.id} checked={ai.provider === p.id} disabled={!p.ready} onChange={() => choose(p.id)} className="mt-1 accent-[var(--brand)]" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">
+                  {p.name}
+                  {p.ready ? null : <span className="ml-2 text-xs font-normal text-muted">Not set up yet</span>}
+                </span>
+                <span className="mt-0.5 block text-xs text-muted">{AI_NOTES[p.id]}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {ai.provider === null ? <p className="mt-3 text-xs text-muted">Not chosen yet: the studio uses the first AI that is set up.</p> : null}
+      <p className={`mt-3 text-sm ${error ? 'text-danger' : 'text-muted'}`} role={error ? 'alert' : 'status'}>
+        {error ?? (saved ? 'Saved' : '')}
+      </p>
+    </div>
+  )
+}
+
 function AppearanceSection() {
   return (
     <div className="px-6 pt-5 max-sm:px-4">
@@ -275,6 +357,14 @@ function UserIcon() {
     <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <circle cx="10" cy="7" r="3.25" />
       <path d="M3.75 16.5c.9-2.9 3.4-4.5 6.25-4.5s5.35 1.6 6.25 4.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function SparkIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10 2.75 11.6 8.4l5.65 1.6-5.65 1.6L10 17.25 8.4 11.6 2.75 10l5.65-1.6L10 2.75Z" />
     </svg>
   )
 }

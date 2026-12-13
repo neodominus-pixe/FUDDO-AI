@@ -7,6 +7,7 @@ import { startBuild, type VersionRow } from '@/lib/chef/build'
 import { chefGuard } from '@/lib/chef/guard'
 import { getDish } from '@/lib/chef/store'
 import { usingTripo } from '@/lib/chef/tripo'
+import { creditCosts, holdCredits, releaseCredits } from '@/lib/credits'
 import { enforceRate } from '@/lib/quota'
 
 // "Build 3D model": hands the version's approved image to Tripo. A double click, or a second tab, finds the version
@@ -40,6 +41,15 @@ export const POST = route(async (req: NextRequest, { params }: { params: Promise
       return apiError('You have reached the daily limit for 3D builds. It resets within a day.', 429, 'quota', undefined, { 'Retry-After': '86400' })
     }
   }
-  await startBuild(requireService(), v)
+  // Credits are held only for a build that can start; a version already building starts nothing and keeps its hold.
+  const svc = requireService()
+  const cost = usingTripo() && ['image_ready', 'failed'].includes(v.status) ? (await creditCosts(svc)).build : 0
+  const hold = await holdCredits(svc, g.user.id, cost, '3D model', v.id)
+  try {
+    if (!(await startBuild(svc, v, hold))) await releaseCredits(svc, hold)
+  } catch (error) {
+    await releaseCredits(svc, hold)
+    throw error
+  }
   return apiSuccess({ dish: await getDish(sb, v.dish_id) })
 })

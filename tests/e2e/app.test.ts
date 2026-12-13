@@ -456,6 +456,71 @@ suite('chef studio chat', () => {
   })
 })
 
+suite('the studio brain (free samples)', () => {
+  const say = (s: Session, text: string, extra: { dishId?: string; versionId?: string } = {}) => {
+    const form = new FormData()
+    form.set('text', text)
+    if (extra.dishId) form.set('dishId', extra.dishId)
+    if (extra.versionId) form.set('versionId', extra.versionId)
+    return s.request('/api/chef/chat', { method: 'POST', body: form })
+  }
+
+  it('keeps the dish as an ingredient list, and "Remove tomato" makes a version without it that says so', async () => {
+    const { s } = await signUp('Layer Chef')
+    const first = await say(s, 'A classic cheeseburger')
+    assert.equal(first.status, 200, first.text)
+    const v1 = first.data.dish.versions[0]
+    assert.ok(v1.ingredients.includes('Tomato'), 'the sample burger has a tomato')
+    assert.equal(v1.changeNote, null, 'a new dish has no change note')
+    assert.equal(v1.provider, 'mock')
+
+    const second = await say(s, 'Remove tomato', { dishId: first.data.dish.id, versionId: v1.id })
+    assert.equal(second.status, 200, second.text)
+    const v2 = second.data.dish.versions.find((v: { number: number }) => v.number === 2)
+    assert.ok(!v2.ingredients.some((i: string) => /tomato/i.test(i)), 'no tomato in version 2')
+    assert.equal(v2.ingredients.length, v1.ingredients.length - 1, 'everything else stays')
+    assert.equal(v2.changeNote, 'Removed tomato')
+    assert.equal(v2.parentId, v1.id)
+  })
+
+  it('charges no credits for free samples', async () => {
+    const { s, id } = await signUp('Sample Chef')
+    assert.equal((await say(s, 'A beef burger')).status, 200, 'a chef with no credits can still use the samples')
+    assert.equal(((await service().from('credit_entries').select('id').eq('account_id', id)).data ?? []).length, 0)
+  })
+})
+
+suite('settings: AI', () => {
+  it('shows which AIs are set up and saves the chef’s pick', async () => {
+    const { s } = await signUp('Choosy Chef')
+    const before = await s.get('/api/account')
+    assert.equal(before.data.ai.provider, null)
+    assert.deepEqual(before.data.ai.providers.map((p: { id: string }) => p.id), ['claude', 'openai', 'gemini'])
+    const saved = await s.patch('/api/account', { aiProvider: 'gemini' })
+    assert.equal(saved.status, 200, saved.text)
+    assert.equal((await s.get('/api/account')).data.ai.provider, 'gemini')
+    assert.equal((await s.patch('/api/account', { aiProvider: 'skynet' })).status, 400)
+  })
+})
+
+suite('administration: credits', () => {
+  it('lets only an administrator grant credits, records who did, and shows the balance', async () => {
+    const chef = await signUp('Credit Chef')
+    assert.equal((await chef.s.post('/api/admin', { action: 'grantCredits', id: chef.id, amount: 50, note: 'self' })).status, 403)
+
+    const admin = await signUp('Credit Admin')
+    await service().from('profiles').update({ role: 'admin' }).eq('id', admin.id)
+    const granted = await admin.s.post('/api/admin', { action: 'grantCredits', id: chef.id, amount: 50, note: 'Launch credits' })
+    assert.equal(granted.status, 200, granted.text)
+    assert.equal((await admin.s.post('/api/admin', { action: 'grantCredits', id: chef.id, amount: 0, note: '' })).status, 400)
+
+    const overview = await admin.s.get('/api/admin')
+    assert.equal(overview.data.balances[chef.id], 50)
+    const { data: entry } = await service().from('credit_entries').select('kind, amount, reason, created_by').eq('account_id', chef.id).single()
+    assert.deepEqual(entry, { kind: 'grant', amount: 50, reason: 'Launch credits', created_by: admin.id })
+  })
+})
+
 suite('chef studio 3D builds', () => {
   it('builds a model from an approved image once, however often it is clicked, and stores it', async () => {
     const { s } = await signUp('Build Chef')

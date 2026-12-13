@@ -30,12 +30,15 @@ export default function ChefStudio({
   avatarUrl,
   role,
   initialDishes,
+  buildCost,
 }: {
   name: string
   email: string
   avatarUrl: string | null
   role: Role
   initialDishes: Dish[]
+  /** Credits a 3D build costs; 0 for free samples. */
+  buildCost: number
 }) {
   const [dishes, setDishes] = useState(initialDishes)
   const [dishId, setDishId] = useState<string | null>(initialDishes[0]?.id ?? null)
@@ -157,6 +160,16 @@ export default function ChefStudio({
     replaceDish(body.dish)
   }
 
+  // An ingredient chip's × sends "Remove …" through the chat, so it is the same change as typing it.
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [removeError, setRemoveError] = useState<string | null>(null)
+  async function removeIngredient(name: string) {
+    setRemoving(name)
+    setRemoveError(null)
+    setRemoveError(await send(`Remove ${name}`, null))
+    setRemoving(null)
+  }
+
   // While any version of the open dish is building, ask every few seconds how it is going. This also resumes after a
   // page refresh, because the version is still "generating" in the database.
   const [progress, setProgress] = useState<Record<string, number>>({})
@@ -250,6 +263,7 @@ export default function ChefStudio({
             dish={dish}
             onSend={send}
             onBuild={build}
+            buildCost={buildCost}
             progress={progress}
             continuing={version && latest && version.id !== latest.id ? version.number : null}
             onUse={(v) => setVersionPick((p) => ({ ...p, [dish.id]: v.id }))}
@@ -275,8 +289,11 @@ export default function ChefStudio({
             onApprove={approve}
             onTransform={editVersion}
             onBuild={build}
+            buildCost={buildCost}
+            onRemoveIngredient={removeIngredient}
+            removing={removing}
             progress={progress[version.id]}
-            buildError={buildError ?? saveError ?? approveError}
+            buildError={buildError ?? saveError ?? approveError ?? removeError}
             saveState={saveState}
           />
         ) : (
@@ -571,6 +588,7 @@ function Chat({
   dish,
   onSend,
   onBuild,
+  buildCost,
   progress,
   continuing,
   onUse,
@@ -579,6 +597,7 @@ function Chat({
   dish: Dish
   onSend: (text: string, photo: File | null) => Promise<string | null>
   onBuild: (version: Version) => void
+  buildCost: number
   progress: Record<string, number>
   /** The number of an older version the next change builds on, or null when it builds on the newest. */
   continuing: number | null
@@ -667,7 +686,7 @@ function Chat({
           ) : (
             <div key={m.id} className="space-y-3 text-sm">
               <p className="max-w-prose">{m.text}</p>
-              {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onBuild={onBuild} progress={progress} onShowModel={onShowModel} onChange={() => {
+              {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onBuild={onBuild} buildCost={buildCost} progress={progress} onShowModel={onShowModel} onChange={() => {
                     onUse(m.versionId ? dish.versions.find((v) => v.id === m.versionId) ?? dish.versions[0] : dish.versions[0])
                     input.current?.focus()
                   }} /> : null}
@@ -733,12 +752,14 @@ function Chat({
 function ImageCard({
   version,
   onBuild,
+  buildCost,
   progress,
   onShowModel,
   onChange,
 }: {
   version: Version | undefined
   onBuild?: (v: Version) => void
+  buildCost: number
   progress: Record<string, number>
   onShowModel: (v: Version) => void
   onChange: () => void
@@ -755,7 +776,7 @@ function ImageCard({
           <p className="text-xs text-muted">Check the image before spending 3D credits.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => onBuild?.(version)} className="btn btn-primary btn-sm">
-              Build 3D model
+              {buildLabel(buildCost)}
             </button>
             <button type="button" onClick={onChange} className="btn btn-secondary btn-sm">
               Change it
@@ -784,6 +805,9 @@ function ImageCard({
   )
 }
 
+/** The build button says what it costs, so the chef decides before spending credits. Free samples just say the action. */
+const buildLabel = (cost: number) => (cost > 0 ? `Build 3D model (${cost} credits)` : 'Build 3D model')
+
 const versionState = (v: Version) =>
   v.approvedAt ? 'Approved' : v.status === 'ready' ? '3D ready' : v.status === 'generating' ? 'Building' : v.status === 'failed' ? 'Failed' : 'Image only'
 
@@ -793,6 +817,9 @@ function DishPanel({
   onPick,
   onApprove,
   onBuild,
+  buildCost,
+  onRemoveIngredient,
+  removing,
   onTransform,
   progress,
   buildError,
@@ -803,6 +830,10 @@ function DishPanel({
   onPick: (v: Version) => void
   onApprove: (v: Version) => void
   onBuild?: (v: Version) => void
+  buildCost: number
+  onRemoveIngredient: (name: string) => void
+  /** The ingredient being removed right now, if any. */
+  removing: string | null
   onTransform: (v: Version, t: Transform) => void
   progress?: number
   buildError?: string | null
@@ -842,6 +873,7 @@ function DishPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-base font-semibold">Version {version.number}</h2>
+          {version.changeNote ? <p className="text-sm">{version.changeNote}</p> : null}
           <p className="text-sm text-muted">
             {version.approvedAt ? 'Approved: consultants can see it.' : ready ? 'Ready for your approval.' : 'Build the 3D model to approve it.'}
           </p>
@@ -855,6 +887,37 @@ function DishPanel({
           {version.approvedAt ? 'Withdraw approval' : `Approve V${version.number} for consultants`}
         </button>
       </div>
+
+      {/* What is on the plate, bottom up. Each × asks for this dish without it, as a new version. */}
+      {version.ingredients?.length ? (
+        <div>
+          <h3 className="text-xs text-muted">On the plate</h3>
+          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Ingredients">
+            {version.ingredients.map((name) => (
+              <li key={name} className="flex items-center gap-0.5 rounded-full border border-rule bg-raised py-0.5 pl-3 pr-0.5 text-sm">
+                {name}
+                <button
+                  type="button"
+                  onClick={() => onRemoveIngredient(name)}
+                  disabled={removing !== null}
+                  aria-label={`Remove ${name}`}
+                  title={`Remove ${name}`}
+                  className="grid size-7 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink disabled:opacity-40 pointer-coarse:size-9 focus-visible:outline-2 focus-visible:outline-brand"
+                >
+                  <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                    <path d="m6 6 8 8M14 6l-8 8" />
+                  </svg>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {removing ? (
+            <p className="mt-2 text-xs text-muted" role="status">
+              Making a version without {removing.toLowerCase()}. A new dish image takes up to a minute.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="relative aspect-square max-h-[64dvh] min-h-56 w-full overflow-hidden rounded-xl border border-rule bg-stage lg:aspect-auto lg:min-h-[360px] lg:flex-1">
         {ready && version.model ? (
@@ -875,7 +938,7 @@ function DishPanel({
               <>
                 <p className="text-muted">Happy with the picture? Build the 3D model from it.</p>
                 <button type="button" onClick={() => onBuild?.(version)} className="btn btn-primary btn-sm">
-                  Build 3D model
+                  {buildLabel(buildCost)}
                 </button>
               </>
             ) : version.status === 'generating' ? (

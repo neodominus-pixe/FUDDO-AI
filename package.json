@@ -13,12 +13,14 @@
     "test:db": "tsx --env-file=.env.docker --test tests/integration/*.test.ts",
     "typecheck": "tsc --noEmit",
     "test:e2e": "tsx --env-file=.env.docker --test --test-concurrency=1 tests/e2e/*.test.ts",
+    "test:brain": "tsx --env-file=.env --test --test-concurrency=1 tests/brain/live.test.ts",
     "admin:grant": "node --env-file-if-exists=.env scripts/make-admin.mjs",
     "db:start": "supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",

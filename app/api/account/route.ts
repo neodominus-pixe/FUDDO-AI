@@ -2,12 +2,13 @@ import { z } from 'zod'
 import { apiError, apiSuccess, route } from '@/lib/api-response'
 import { guard } from '@/lib/auth'
 import { avatarUrl, userClient } from '@/lib/backend/supabase'
+import { PROVIDER_NAMES, PROVIDERS, providerReady, sampleMode } from '@/lib/chef/ai'
 import { enforceRate } from '@/lib/quota'
 
 export const runtime = 'nodejs'
 
-// The Settings > Profile screen. Everything goes through the signed-in person's own client, so Row Level Security
-// limits it to their own row and to the columns they may change (names, username, photo).
+// The Settings > Profile and Settings > AI screens. Everything goes through the signed-in person's own client, so Row
+// Level Security limits it to their own row and to the columns they may change (names, username, photo, AI).
 
 const Profile = z.strictObject({
   firstName: z.string().trim().min(1, 'Enter a first name.').max(50, 'Keep the first name under 50 characters.'),
@@ -19,6 +20,8 @@ const Profile = z.strictObject({
     .toLowerCase()
     .refine((u) => u === '' || /^[a-z0-9._]{3,30}$/.test(u), 'Usernames are 3 to 30 letters, numbers, dots or underscores.'),
 })
+
+const AiChoice = z.strictObject({ aiProvider: z.enum(['claude', 'openai', 'gemini']) })
 
 export const GET = route(async (req: Request) => {
   const g = await guard(req)
@@ -36,6 +39,12 @@ export const GET = route(async (req: Request) => {
       role: g.user.role,
       avatarUrl: avatarUrl(sb, data.avatar_path),
     },
+    // Which AI this person uses, and which ones are set up on this server (free samples count as set up).
+    ai: {
+      provider: data.ai_provider ?? null,
+      sampleMode: sampleMode(),
+      providers: PROVIDERS.map((id) => ({ id, name: PROVIDER_NAMES[id], ready: providerReady(id) })),
+    },
   })
 })
 
@@ -44,7 +53,17 @@ export const PATCH = route(async (req: Request) => {
   if ('response' in g) return g.response
   await enforceRate(g.user.id, 'poll')
 
-  const body = Profile.safeParse(await req.json().catch(() => null))
+  const raw = await req.json().catch(() => null)
+  const ai = AiChoice.safeParse(raw)
+  if (ai.success) {
+    const sb = await userClient()
+    const done = await sb.from('profiles').update({ ai_provider: ai.data.aiProvider }).eq('id', g.user.id).select('ai_provider')
+    if (done.error) throw done.error
+    if (done.data.length === 0) return apiError('Profile not found.', 404)
+    return apiSuccess({ aiProvider: done.data[0].ai_provider })
+  }
+
+  const body = Profile.safeParse(raw)
   if (!body.success) return apiError(body.error.issues[0]?.message ?? 'Check the profile details.', 400)
   const { firstName, lastName, username } = body.data
 

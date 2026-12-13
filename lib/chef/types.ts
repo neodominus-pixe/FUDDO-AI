@@ -38,6 +38,12 @@ export type Version = {
   approvedAt: string | null
   /** What Tripo charged for the 3D model, in USD, once it is built. */
   modelCostUsd?: number | null
+  /** Everything on the plate, from the bottom up. */
+  ingredients?: string[]
+  /** What this version changed ("Removed tomato"); absent for a new dish. */
+  changeNote?: string | null
+  /** Which AI made it: claude, openai, gemini, or mock for a free sample. */
+  provider?: string | null
 }
 
 export type Dish = {

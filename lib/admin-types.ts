@@ -7,4 +7,6 @@ type AdminEvent = { id: number; actorName: string; action: string; target: strin
 export type AdminData = {
   users: AdminUser[]; events: AdminEvent[]
   registrationOpen: boolean; imageProvider: string; modelProvider: string
+  /** Credit balance per account id; an account with none is missing (balance 0). */
+  balances?: Record<string, number>
 }

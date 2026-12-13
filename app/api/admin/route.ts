@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { apiError, apiSuccess, readJson, route } from '@/lib/api-response'
 import { guard } from '@/lib/auth'
 import { backend } from '@/lib/backend'
+import { requireService } from '@/lib/backend/supabase'
+import { creditBalances, grantCredits } from '@/lib/credits'
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/policy'
 import { ROLES } from '@/lib/roles'
 
@@ -10,7 +12,7 @@ export const runtime = 'nodejs'
 export const GET = route(async (req: Request) => {
   const g = await guard(req, { admin: true })
   if ('response' in g) return g.response
-  return apiSuccess(await backend.adminOverview())
+  return apiSuccess({ ...(await backend.adminOverview()), balances: await creditBalances(requireService()) })
 })
 
 const Name = z.string().trim().min(1).max(100)
@@ -27,6 +29,7 @@ const Action = z.discriminatedUnion('action', [
   z.object({ action: z.literal('revokeSessions'), id: Id }),
   z.object({ action: z.literal('unlockUser'), id: Id }),
   z.object({ action: z.literal('settings'), registrationOpen: z.boolean() }),
+  z.object({ action: z.literal('grantCredits'), id: Id, amount: z.number().int().min(1).max(1_000_000), note: z.string().trim().max(200) }),
 ])
 
 export const POST = route(async (req: Request) => {
@@ -63,6 +66,11 @@ export const POST = route(async (req: Request) => {
       break
     case 'settings':
       await backend.adminSetRegistration(a.registrationOpen)
+      break
+    case 'grantCredits':
+      // The grant names the administrator who made it; the activity log records it too.
+      await grantCredits(requireService(), a.id, a.amount, a.note, g.user.id)
+      await backend.adminRecord(`Granted ${a.amount} credits`, a.id)
       break
   }
   return apiSuccess({ ok: true })

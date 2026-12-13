@@ -34,31 +34,37 @@ describe('chef studio history', () => {
 
 describe('chef studio decisions', () => {
   const answer = (json: object) => ({ output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(json) }] }] })
+  const full = (over: object) => ({ action: 'change', reply: 'More cheese.', title: 'Burger', image_prompt: 'more cheddar', ingredients: ['Bun', 'Cheddar'], change_note: 'Added cheddar', ...over })
+  const onImage = { hasImage: true, hasPhoto: false, ingredients: ['Bun'] }
 
   it('reads the model’s decision out of a Responses API result', () => {
-    assert.deepEqual(parseDecision(answer({ action: 'change', reply: 'More cheese.', image_prompt: 'more cheddar' }), { hasImage: true }), {
+    assert.deepEqual(parseDecision(answer(full({})), onImage), {
       action: 'change',
       reply: 'More cheese.',
+      title: 'Burger',
       imagePrompt: 'more cheddar',
+      ingredients: ['Bun', 'Cheddar'],
+      changeNote: 'Added cheddar',
     })
   })
 
   it('treats a change with no image to change as a new dish', () => {
-    assert.equal(parseDecision(answer({ action: 'change', reply: 'x', image_prompt: 'a burger' }), { hasImage: false }).action, 'new')
+    assert.equal(parseDecision(answer(full({ image_prompt: 'a burger' })), { ...onImage, hasImage: false }).action, 'new')
   })
 
   it('turns a refusal or an unreadable answer into a reply, never an image', () => {
-    const refused = parseDecision({ output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'I can’t help with that.' }] }] }, { hasImage: true })
-    assert.deepEqual(refused, { action: 'question', reply: 'I can’t help with that.', imagePrompt: '' })
-    assert.equal(parseDecision({ output: [] }, { hasImage: true }).action, 'question')
-    assert.equal(parseDecision(answer({ action: 'new', reply: 'x', image_prompt: '  ' }), { hasImage: false }).action, 'question', 'a dish needs a description')
+    const refused = parseDecision({ output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'I can’t help with that.' }] }] }, onImage)
+    assert.deepEqual(refused, { action: 'question', reply: 'I can’t help with that.', title: '', imagePrompt: '', ingredients: ['Bun'], changeNote: '' })
+    assert.equal(parseDecision({ output: [] }, onImage).action, 'question')
+    assert.equal(parseDecision(answer(full({ action: 'new', image_prompt: '  ' })), onImage).action, 'question', 'a dish needs a description')
   })
 
   it('without a key: a question mark asks, a message on an existing image changes it, otherwise a new dish', () => {
-    assert.equal(decideLocally('Which wine goes with it?', { hasImage: true, hasPhoto: false }).action, 'question')
-    assert.equal(decideLocally('Add more cheese', { hasImage: true, hasPhoto: false }).action, 'change')
-    assert.equal(decideLocally('A beef burger', { hasImage: false, hasPhoto: false }).action, 'new')
-    assert.equal(decideLocally('', { hasImage: true, hasPhoto: true }).action, 'new', 'a photo starts a dish of its own')
+    const none = { hasImage: false, hasPhoto: false, ingredients: [] }
+    assert.equal(decideLocally('Which wine goes with it?', onImage).action, 'question')
+    assert.equal(decideLocally('Add more cheese', onImage).action, 'change')
+    assert.equal(decideLocally('A beef burger', none).action, 'new')
+    assert.equal(decideLocally('', { ...onImage, hasPhoto: true }).action, 'new', 'a photo starts a dish of its own')
   })
 
   it('always asks for one dish, the whole plate, a plain background and a three-quarter angle', () => {
@@ -69,7 +75,7 @@ describe('chef studio decisions', () => {
       assert.match(IMAGE_RULES, /plain light grey/)
       assert.match(IMAGE_RULES, /three-quarter angle/)
     }
-    assert.match(imagePrompt({ action: 'change', imagePrompt: 'more cheese' }, true), /^Edit this dish: more cheese\. Keep everything else/)
+    assert.match(imagePrompt({ action: 'change', imagePrompt: 'more cheese' }, true), /^Edit this dish: more cheese\. Do not change any other element/)
   })
 })
 
@@ -107,12 +113,12 @@ describe('the free stand-ins', () => {
     delete process.env.OPENAI_API_KEY
     delete process.env.CHEF_AI_PROVIDER
     try {
-      const burger = await makeImage('a burger', [], 'u')
+      const { picture: burger } = await makeImage('mock', 'a burger', [], 'u')
       assert.equal(burger.mime, 'image/webp')
       assert.equal(Buffer.from(burger.bytes.subarray(8, 12)).toString(), 'WEBP')
-      assert.equal((await makeImage('a tart', [], 'u')).mime, 'image/png')
+      assert.equal((await makeImage('mock', 'a tart', [], 'u')).picture.mime, 'image/png')
       const previous = { bytes: new Uint8Array([1, 2, 3]), mime: 'image/png' as const }
-      assert.equal((await makeImage('add cheese', [previous], 'u')).bytes, previous.bytes)
+      assert.equal((await makeImage('mock', 'add cheese', [previous], 'u')).picture.bytes, previous.bytes)
     } finally {
       if (was.key !== undefined) process.env.OPENAI_API_KEY = was.key
       if (was.provider !== undefined) process.env.CHEF_AI_PROVIDER = was.provider

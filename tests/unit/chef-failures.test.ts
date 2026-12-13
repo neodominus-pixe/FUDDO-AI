@@ -35,22 +35,22 @@ afterEach(() => {
 describe('a failed or refused dish image', () => {
   it('passes on OpenAI’s own words when the credits are empty', async () => {
     answer(402, { error: { message: 'Your billing hard limit has been reached.' } })
-    await assert.rejects(makeImage('a pizza', [], 'user-1'), (e: unknown) => e instanceof OpenAIError && e.status === 402 && /billing hard limit/.test(e.message))
+    await assert.rejects(makeImage('openai', 'a pizza', [], 'user-1'), (e: unknown) => e instanceof OpenAIError && e.status === 402 && /billing hard limit/.test(e.message))
   })
 
   it('says so when it is rate limited, even with no readable body', async () => {
     globalThis.fetch = (async () => new Response('nope', { status: 429 })) as typeof fetch
-    await assert.rejects(makeImage('a pizza', [], 'user-1'), (e: unknown) => e instanceof OpenAIError && e.status === 429 && /429/.test(e.message))
+    await assert.rejects(makeImage('openai', 'a pizza', [], 'user-1'), (e: unknown) => e instanceof OpenAIError && e.status === 429 && /429/.test(e.message))
   })
 
   it('fails clearly when OpenAI answers without an image', async () => {
     answer(200, { data: [] })
-    await assert.rejects(makeImage('a pizza', [], 'user-1'), /no image/)
+    await assert.rejects(makeImage('openai', 'a pizza', [], 'user-1'), /no image/)
   })
 
   it('sends the key only to OpenAI, as a header, never in the address', async () => {
     answer(200, { data: [{ b64_json: Buffer.from('x').toString('base64') }] })
-    await makeImage('a pizza', [], 'user-1')
+    await makeImage('openai', 'a pizza', [], 'user-1')
     assert.equal(calls.length, 1)
     assert.match(calls[0].url, /^https:\/\/api\.openai\.com\//)
     assert.ok(!calls[0].url.includes('sk-test'))

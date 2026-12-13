@@ -5,6 +5,7 @@ import { requireService, userClient } from '@/lib/backend/supabase'
 import { advanceBuild, type VersionRow } from '@/lib/chef/build'
 import { chefGuard } from '@/lib/chef/guard'
 import { getDish } from '@/lib/chef/store'
+import { creditCosts } from '@/lib/credits'
 import { enforceRate } from '@/lib/quota'
 
 // The studio asks here every few seconds while a model is building, including after a page refresh. Each ask moves
@@ -55,6 +56,7 @@ export const GET = route(async (req: NextRequest, { params }: { params: Promise<
   const v = found?.data as VersionRow | null | undefined
   if (!v) return apiError('Version not found.', 404)
 
-  const progress = await advanceBuild(requireService(), g.user.id, v)
+  const svc = requireService()
+  const progress = await advanceBuild(svc, g.user.id, v, v.status === 'generating' ? (await creditCosts(svc)).build : 0)
   return apiSuccess({ progress, dish: await getDish(sb, v.dish_id) })
 })

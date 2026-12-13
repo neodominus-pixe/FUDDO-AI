@@ -1,6 +1,6 @@
 # FUDDO-AI: AI brain, provider choice and paid plans
 
-Implementation plan. Written 2026-12-13. Status: **Phase 0 in progress**.
+Implementation plan. Written 2026-12-13. Status: **Phase 1 built; its gate waits on the remaining keys**.
 
 This plan contains no code on purpose. Each task says what must be true when it is done; the agent doing the work decides how, following the patterns the project already uses.
 
@@ -90,49 +90,49 @@ Goal: remove every blocker before the first line of the feature is written.
 Goal: the chef can chat with any of the three providers, dishes are kept as ingredient lists, add/remove by text works, and every action is counted in credits. Credits are granted by an admin for now.
 
 ### 1A. Provider interface
-- [ ] One brain interface that the chat feature uses; no provider-specific logic outside the adapters.
-- [ ] Adapters for Claude, Gemini and ChatGPT, plus the existing mock mode kept for tests and local work.
-- [ ] The image maker is selected separately and follows the provider choice by default.
-- [ ] Clear, friendly errors when a provider is down, out of quota or misconfigured. **No silent switching** to another provider; the chef is offered "retry" or "switch".
+- [x] One brain interface that the chat feature uses; no provider-specific logic outside the adapters.
+- [x] Adapters for Claude, Gemini and ChatGPT, plus the existing mock mode kept for tests and local work.
+- [x] The image maker is selected separately and follows the provider choice by default.
+- [x] Clear, friendly errors when a provider is down, out of quota or misconfigured. **No silent switching** to another provider; the chef is offered "retry" or "switch".
 
 ### 1B. Ingredient list
-- [ ] A stored ingredient list per dish version, with layer order, so every version knows what is in it.
-- [ ] The list is shown beside the version as clickable chips (for example "× tomato").
-- [ ] Each version carries a short plain-language change note ("Removed tomato").
-- [ ] The database change is a migration that can be re-run safely, and existing dishes keep working without it.
+- [x] A stored ingredient list per dish version, with layer order, so every version knows what is in it.
+- [x] The list is shown beside the version as clickable chips (for example "× tomato").
+- [x] Each version carries a short plain-language change note ("Removed tomato").
+- [x] The database change is a migration that can be re-run safely, and existing dishes keep working without it.
 
 ### 1C. Changing a dish
-- [ ] "Remove X" and "add X" typed in chat update the list and edit the previous image instead of redrawing.
-- [ ] Clicking a chip does the same as typing.
+- [x] "Remove X" and "add X" typed in chat update the list and edit the previous image instead of redrawing. (The free samples hand back the previous picture; the real edit is checked at the gate.)
+- [x] Clicking a chip does the same as typing.
 - [ ] Unclear requests ("make it better") get a short question back rather than a guess.
-- [ ] The chef's own photo, when given, is used as a reference.
+- [x] The chef's own photo, when given, is used as a reference.
 
 ### 1D. Provider choice in Settings
-- [ ] A new "AI" section in the Settings pop-up where the chef picks the provider.
-- [ ] The choice is stored per account; a sensible default applies to new accounts.
-- [ ] Each provider shows a one-line note about where photos and prompts are sent.
+- [x] A new "AI" section in the Settings pop-up where the chef picks the provider.
+- [x] The choice is stored per account; a sensible default applies to new accounts.
+- [x] Each provider shows a one-line note about where photos and prompts are sent.
 
 ### 1E. Recording and metering
-- [ ] Each version records which provider and model made it and what it cost.
-- [ ] A credit ledger that only the server can write: grants, spends and refunds, as a never-edited list; the balance is the sum.
-- [ ] Credits are held before an expensive step and settled with the real cost afterwards; a failed step releases the hold automatically.
-- [ ] Two requests at once can never spend the same credits.
-- [ ] A single configurable table says how many credits each action costs, per model tier (standard or premium). Values are placeholders until Phase 4.
-- [ ] Admin accounts are never charged, but their usage is recorded and a daily safety ceiling stops runaway spend.
-- [ ] An admin tool to grant credits to an account, with an audit trail.
-- [ ] The cost in credits is shown at the approval step ("Build 3D model: N credits") and a clear message appears when credits run out.
-- [ ] Changing an account's role updates how it is treated (a chef promoted to admin stops being charged; an admin made a chef needs credits).
+- [ ] Each version records which provider and model made it and what it cost. **Partly done:** provider, model and usage (tokens, images) are stored per version; the cost in money is worked out once per-unit prices are confirmed (gate item).
+- [x] A credit ledger that only the server can write: grants, spends and refunds, as a never-edited list; the balance is the sum.
+- [x] Credits are held before an expensive step and settled with the real cost afterwards; a failed step releases the hold automatically.
+- [x] Two requests at once can never spend the same credits.
+- [ ] A single configurable table says how many credits each action costs, per model tier (standard or premium). Values are placeholders until Phase 4. **Partly done:** the table exists with placeholder values; there are no premium models yet, so tiers are left for when one is added.
+- [x] Admin accounts are never charged, but their usage is recorded and a daily safety ceiling stops runaway spend.
+- [x] An admin tool to grant credits to an account, with an audit trail.
+- [x] The cost in credits is shown at the approval step ("Build 3D model: N credits") and a clear message appears when credits run out. Shown on the build button; administrators and free samples see no price.
+- [x] Changing an account's role updates how it is treated (a chef promoted to admin stops being charged; an admin made a chef needs credits).
 
 ### 1F. Safety
-- [ ] AI answers are checked against a strict format; anything else is rejected.
-- [ ] Web content and uploaded text are treated as data, never as instructions.
-- [ ] The AI can take only a small, fixed number of steps per message.
-- [ ] Existing rate limits and quotas still apply.
+- [x] AI answers are checked against a strict format; anything else is rejected.
+- [x] Web content and uploaded text are treated as data, never as instructions.
+- [x] The AI can take only a small, fixed number of steps per message.
+- [x] Existing rate limits and quotas still apply.
 
 ### 1G. Test set across providers
-- [ ] A fixed set of scenarios: new dish, remove an ingredient, add an ingredient, a question, a photo reference, an unclear request.
-- [ ] Every provider must pass the same set before it is switchable in Settings.
-- [ ] The test set runs without real keys through the mock mode in the normal test run, and with real keys as a separate, manually started check.
+- [x] A fixed set of scenarios: new dish, remove an ingredient, add an ingredient, a question, a photo reference, an unclear request.
+- [ ] Every provider must pass the same set before it is switchable in Settings. Not enforced in code: run `npm run test:brain` before telling chefs a provider is available.
+- [x] The test set runs without real keys through the mock mode in the normal test run, and with real keys as a separate, manually started check.
 
 **Gate:**
 - [ ] All three providers pass the scenarios with real (capped) keys.
