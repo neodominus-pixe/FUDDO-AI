@@ -97,15 +97,17 @@ Goal: the chef can chat with any of the three providers, dishes are kept as ingr
 
 ### 1B. Ingredient list
 - [x] A stored ingredient list per dish version, with layer order, so every version knows what is in it.
-- [x] The list is shown beside the version as clickable chips (for example "× tomato").
+- ~~The list is shown beside the version as clickable chips.~~ Removed at the owner's request (2026-12-14): the list stays behind the scenes for the AI; changes are typed in the chat.
 - [x] Each version carries a short plain-language change note ("Removed tomato").
 - [x] The database change is a migration that can be re-run safely, and existing dishes keep working without it.
 
 ### 1C. Changing a dish
 - [x] "Remove X" and "add X" typed in chat update the list and edit the previous image instead of redrawing. (The free samples hand back the previous picture; the real edit is checked at the gate.)
-- [x] Clicking a chip does the same as typing.
+- ~~Clicking a chip does the same as typing.~~ Removed with the chips.
 - [ ] Unclear requests ("make it better") get a short question back rather than a guess.
 - [x] The chef's own photo, when given, is used as a reference.
+
+- [x] Any version can be deleted (its files go too, held build credits are released, other versions keep their numbers). Added at the owner's request.
 
 ### 1D. Provider choice in Settings
 - [x] A new "AI" section in the Settings pop-up where the chef picks the provider.

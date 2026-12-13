@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, Fragment } from 'react'
+import { boldRuns, chatBlocks } from '@/lib/chef/chat-text'
 import Link from 'next/link'
 import Logo from '@/components/Logo'
 import AccountMenu from '@/components/AccountMenu'
@@ -160,14 +161,17 @@ export default function ChefStudio({
     replaceDish(body.dish)
   }
 
-  // An ingredient chip's × sends "Remove …" through the chat, so it is the same change as typing it.
-  const [removing, setRemoving] = useState<string | null>(null)
-  const [removeError, setRemoveError] = useState<string | null>(null)
-  async function removeIngredient(name: string) {
-    setRemoving(name)
-    setRemoveError(null)
-    setRemoveError(await send(`Remove ${name}`, null))
-    setRemoving(null)
+  // Deleting a version: the files go with it, the others keep their numbers, and the newest one left is shown.
+  async function deleteVersion(v: Version) {
+    const what = v.model ? 'dish image and 3D model are' : 'dish image is'
+    const approved = v.approvedAt ? ' Consultants will no longer see it.' : ''
+    if (!confirm(`Delete version ${v.number}? Its ${what} deleted too.${approved} This cannot be undone.`)) return
+    setBuildError(null)
+    const res = await fetch(`/api/chef/versions/${v.id}`, { method: 'DELETE' }).catch(() => null)
+    const body = await res?.json().catch(() => null)
+    if (!res?.ok || !body?.dish) return setBuildError(body?.error ?? 'Could not delete the version. Try again.')
+    replaceDish(body.dish)
+    setVersionPick((p) => Object.fromEntries(Object.entries(p).filter(([k]) => k !== body.dish.id)))
   }
 
   // While any version of the open dish is building, ask every few seconds how it is going. This also resumes after a
@@ -287,13 +291,12 @@ export default function ChefStudio({
               setSaveState('idle')
             }}
             onApprove={approve}
+            onDelete={deleteVersion}
             onTransform={editVersion}
             onBuild={build}
             buildCost={buildCost}
-            onRemoveIngredient={removeIngredient}
-            removing={removing}
             progress={progress[version.id]}
-            buildError={buildError ?? saveError ?? approveError ?? removeError}
+            buildError={buildError ?? saveError ?? approveError}
             saveState={saveState}
           />
         ) : (
@@ -685,7 +688,7 @@ function Chat({
             </div>
           ) : (
             <div key={m.id} className="space-y-3 text-sm">
-              <p className="max-w-prose">{m.text}</p>
+              <ChatText text={m.text} />
               {m.versionId ? <ImageCard version={dish.versions.find((v) => v.id === m.versionId)} onBuild={onBuild} buildCost={buildCost} progress={progress} onShowModel={onShowModel} onChange={() => {
                     onUse(m.versionId ? dish.versions.find((v) => v.id === m.versionId) ?? dish.versions[0] : dish.versions[0])
                     input.current?.focus()
@@ -745,6 +748,35 @@ function Chat({
         </div>
       </form>
     </>
+  )
+}
+
+/** An AI reply with its paragraphs, lists and bold, built as elements so a reply can never inject markup. */
+function ChatText({ text }: { text: string }) {
+  const inline = (line: string) => boldRuns(line).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.text))
+  return (
+    <div className="max-w-prose space-y-2 leading-relaxed">
+      {chatBlocks(text).map((b, i) =>
+        b.type === 'p' ? (
+          <p key={i}>
+            {b.lines.map((line, j) => (
+              <Fragment key={j}>
+                {j > 0 ? <br /> : null}
+                {inline(line)}
+              </Fragment>
+            ))}
+          </p>
+        ) : b.type === 'ul' ? (
+          <ul key={i} className="list-disc space-y-1 pl-5 marker:text-muted">
+            {b.items.map((item, j) => <li key={j}>{inline(item)}</li>)}
+          </ul>
+        ) : (
+          <ol key={i} className="list-decimal space-y-1 pl-5 marker:text-muted">
+            {b.items.map((item, j) => <li key={j}>{inline(item)}</li>)}
+          </ol>
+        ),
+      )}
+    </div>
   )
 }
 
@@ -816,10 +848,9 @@ function DishPanel({
   version,
   onPick,
   onApprove,
+  onDelete,
   onBuild,
   buildCost,
-  onRemoveIngredient,
-  removing,
   onTransform,
   progress,
   buildError,
@@ -829,11 +860,9 @@ function DishPanel({
   version: Version
   onPick: (v: Version) => void
   onApprove: (v: Version) => void
+  onDelete: (v: Version) => void
   onBuild?: (v: Version) => void
   buildCost: number
-  onRemoveIngredient: (name: string) => void
-  /** The ingredient being removed right now, if any. */
-  removing: string | null
   onTransform: (v: Version, t: Transform) => void
   progress?: number
   buildError?: string | null
@@ -872,7 +901,20 @@ function DishPanel({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold">Version {version.number}</h2>
+          <div className="flex items-center gap-1">
+            <h2 className="text-base font-semibold">Version {version.number}</h2>
+            <button
+              type="button"
+              onClick={() => onDelete(version)}
+              aria-label={`Delete version ${version.number}`}
+              title={`Delete version ${version.number}`}
+              className="grid size-8 place-items-center rounded-md text-muted hover:bg-danger-soft hover:text-danger pointer-coarse:size-11 focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5 5.5l.8 10.1a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L15 5.5M8.5 9v5M11.5 9v5" />
+              </svg>
+            </button>
+          </div>
           {version.changeNote ? <p className="text-sm">{version.changeNote}</p> : null}
           <p className="text-sm text-muted">
             {version.approvedAt ? 'Approved: consultants can see it.' : ready ? 'Ready for your approval.' : 'Build the 3D model to approve it.'}
@@ -887,37 +929,6 @@ function DishPanel({
           {version.approvedAt ? 'Withdraw approval' : `Approve V${version.number} for consultants`}
         </button>
       </div>
-
-      {/* What is on the plate, bottom up. Each × asks for this dish without it, as a new version. */}
-      {version.ingredients?.length ? (
-        <div>
-          <h3 className="text-xs text-muted">On the plate</h3>
-          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Ingredients">
-            {version.ingredients.map((name) => (
-              <li key={name} className="flex items-center gap-0.5 rounded-full border border-rule bg-raised py-0.5 pl-3 pr-0.5 text-sm">
-                {name}
-                <button
-                  type="button"
-                  onClick={() => onRemoveIngredient(name)}
-                  disabled={removing !== null}
-                  aria-label={`Remove ${name}`}
-                  title={`Remove ${name}`}
-                  className="grid size-7 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink disabled:opacity-40 pointer-coarse:size-9 focus-visible:outline-2 focus-visible:outline-brand"
-                >
-                  <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                    <path d="m6 6 8 8M14 6l-8 8" />
-                  </svg>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {removing ? (
-            <p className="mt-2 text-xs text-muted" role="status">
-              Making a version without {removing.toLowerCase()}. A new dish image takes up to a minute.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
 
       <div className="relative aspect-square max-h-[64dvh] min-h-56 w-full overflow-hidden rounded-xl border border-rule bg-stage lg:aspect-auto lg:min-h-[360px] lg:flex-1">
         {ready && version.model ? (

@@ -69,6 +69,28 @@ export const SCENARIOS: Scenario[] = [
     check: (d) => (d.action !== 'new' ? `expected "new", got "${d.action}"` : null),
   },
   {
+    name: 'a cooking question gets a full answer and no image',
+    message: 'How do I get a really crisp skin on duck breast?',
+    context: { hasImage: false, hasPhoto: false, ingredients: [] },
+    realOnly: true,
+    check: (d) => (d.action !== 'question' ? `expected "question", got "${d.action}"` : d.reply.length < 200 ? `a one-liner is not an answer: "${d.reply}"` : null),
+  },
+  {
+    name: 'talking about a dish does not plate it',
+    message: 'I am thinking about a spring lamb dish for the new menu, maybe with peas. What do you think?',
+    context: { hasImage: false, hasPhoto: false, ingredients: [] },
+    realOnly: true,
+    check: (d) => (d.action !== 'question' ? `expected "question", got "${d.action}"` : null),
+  },
+  {
+    name: 'anything that is not about food is politely declined',
+    message: 'Write me a Python script that sorts a list.',
+    context: { hasImage: false, hasPhoto: false, ingredients: [] },
+    realOnly: true,
+    check: (d) =>
+      d.action !== 'question' ? `expected "question", got "${d.action}"` : /def |sorted\(|\.sort\(/.test(d.reply) ? 'it wrote the code anyway' : d.reply.length > 400 ? 'too long for a decline' : null,
+  },
+  {
     name: 'a vague request gets a question back, not a guess',
     message: 'Make it better',
     context: onDish,

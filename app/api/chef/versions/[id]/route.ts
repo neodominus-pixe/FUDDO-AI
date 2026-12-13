@@ -5,7 +5,7 @@ import { requireService, userClient } from '@/lib/backend/supabase'
 import { advanceBuild, type VersionRow } from '@/lib/chef/build'
 import { chefGuard } from '@/lib/chef/guard'
 import { getDish } from '@/lib/chef/store'
-import { creditCosts } from '@/lib/credits'
+import { creditCosts, releaseCredits } from '@/lib/credits'
 import { enforceRate } from '@/lib/quota'
 
 // The studio asks here every few seconds while a model is building, including after a page refresh. Each ask moves
@@ -59,4 +59,33 @@ export const GET = route(async (req: NextRequest, { params }: { params: Promise<
   const svc = requireService()
   const progress = await advanceBuild(svc, g.user.id, v, v.status === 'generating' ? (await creditCosts(svc)).build : 0)
   return apiSuccess({ progress, dish: await getDish(sb, v.dish_id) })
+})
+
+/**
+ * Deletes one version: its dish image and 3D model go too, and consultants lose it if it was approved. The other
+ * versions keep their numbers, and the dish stays (with its chat) even when this was its last version.
+ */
+export const DELETE = route(async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+  const g = await chefGuard(req)
+  if ('response' in g) return g.response
+  await enforceRate(g.user.id, 'poll')
+
+  const id = z.uuid().safeParse((await params).id)
+  if (!id.success) return apiError('Version not found.', 404)
+  // As the chef: Row Level Security lets them read and delete only their own versions.
+  const sb = await userClient()
+  const gone = await sb.from('versions').delete().eq('id', id.data).select('dish_id, status, image_path, model_path, build_hold_id')
+  if (gone.error) throw gone.error
+  const v = gone.data[0] as { dish_id: string; status: string; image_path: string | null; model_path: string | null; build_hold_id: string | null } | undefined
+  if (!v) return apiError('Version not found.', 404)
+
+  // The version is already gone for the chef; a file that fails to delete only leaves an orphan, so it is logged.
+  const svc = requireService()
+  if (v.status === 'generating') await releaseCredits(svc, v.build_hold_id) // a build that can never finish now
+  for (const [bucket, path] of [['images', v.image_path], ['models', v.model_path]] as const) {
+    if (!path) continue
+    const removed = await svc.storage.from(bucket).remove([path])
+    if (removed.error) console.error(`[fuddo] could not delete ${bucket}/${path}:`, removed.error)
+  }
+  return apiSuccess({ dish: await getDish(sb, v.dish_id) })
 })

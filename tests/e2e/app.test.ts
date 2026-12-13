@@ -483,6 +483,29 @@ suite('the studio brain (free samples)', () => {
     assert.equal(v2.parentId, v1.id)
   })
 
+  it('deletes any version with its files, keeps the others’ numbers, and keeps the dish', async () => {
+    const { s, id: chefId } = await signUp('Pruning Chef')
+    const { s: other } = await signUp('Other Chef')
+    const first = await say(s, 'A classic cheeseburger')
+    const dishId = first.data.dish.id
+    const v1 = first.data.dish.versions[0]
+    const v2 = (await say(s, 'Add a fried egg', { dishId, versionId: v1.id })).data.dish.versions.find((v: { number: number }) => v.number === 2)
+    const { data: row } = await service().from('versions').select('image_path').eq('id', v1.id).single()
+
+    assert.equal((await other.request(`/api/chef/versions/${v1.id}`, { method: 'DELETE' })).status, 404, 'another chef cannot delete it')
+    const gone = await s.request(`/api/chef/versions/${v1.id}`, { method: 'DELETE' })
+    assert.equal(gone.status, 200, gone.text)
+    assert.deepEqual(gone.data.dish.versions.map((v: { number: number }) => v.number), [2], 'version 2 keeps its number')
+    assert.equal(gone.data.dish.versions[0].parentId, null, 'and simply no longer has a parent')
+    assert.equal(((await service().storage.from('images').list(`${chefId}/${dishId}`)).data ?? []).some((f) => row?.image_path?.endsWith(f.name)), false, 'the image file is gone')
+
+    assert.equal((await s.request(`/api/chef/versions/${v2.id}`, { method: 'DELETE' })).status, 200)
+    const dish = await s.get(`/api/chef/dishes/${dishId}`)
+    assert.equal(dish.status, 200, 'the dish stays after its last version')
+    assert.equal(dish.data.dish.versions.length, 0)
+    assert.ok(dish.data.dish.messages.length >= 4, 'with its chat')
+  })
+
   it('charges no credits for free samples', async () => {
     const { s, id } = await signUp('Sample Chef')
     assert.equal((await say(s, 'A beef burger')).status, 200, 'a chef with no credits can still use the samples')
