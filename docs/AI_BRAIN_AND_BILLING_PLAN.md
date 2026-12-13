@@ -1,6 +1,6 @@
 # FUDDO-AI: AI brain, provider choice and paid plans
 
-Implementation plan. Written 2026-12-13. Status: **not started**.
+Implementation plan. Written 2026-12-13. Status: **Phase 0 in progress**.
 
 This plan contains no code on purpose. Each task says what must be true when it is done; the agent doing the work decides how, following the patterns the project already uses.
 
@@ -76,9 +76,9 @@ Goal: remove every blocker before the first line of the feature is written.
 - [ ] **[You]** Create API keys for the three AI providers and for Tripo, each with a **low spending limit** set in the provider's own dashboard.
 - [ ] **[You]** Confirm Tripo's license allows chefs to use generated models commercially (menus, marketing) under your plan.
 - [ ] **[You]** Confirm each AI provider's terms allow offering their models to your customers through your keys, and note any rules that must be passed on.
-- [ ] **[You]** Approve applying the pending profile migration to the live database. **[Agent]** applies it and verifies it.
-- [ ] **[Agent]** Read the current docs of each provider and write down, per provider: how web search works, how strict-format answers work, how image editing works, how usage and cost are reported. Save the findings in the docs folder.
-- [ ] **[Agent]** Confirm the current baseline is green (all tests pass) before any change.
+- [x] **[You]** Approve applying the pending profile migration to the live database. **[Agent]** applies it and verifies it. Applied and verified on 2026-12-13.
+- [x] **[Agent]** Read the current docs of each provider and write down, per provider: how web search works, how strict-format answers work, how image editing works, how usage and cost are reported. Saved in [PROVIDER_NOTES.md](PROVIDER_NOTES.md) (2026-12-13).
+- [x] **[Agent]** Confirm the current baseline is green (all tests pass) before any change. Green on 2026-12-13: typecheck, lint, build, 47 unit, 84 database, 35 end-to-end.
 - [ ] **[You]** Start the Stripe account (business details, tax settings). Not needed until Phase 3, but it takes time. Use test mode first.
 
 **Gate:** keys exist with caps, the three provider notes are written, the live database is up to date, the baseline is green.
