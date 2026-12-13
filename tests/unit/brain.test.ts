@@ -17,6 +17,14 @@ function reply(status: number, body: unknown) {
     return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
   }) as typeof fetch
 }
+/** Answers each request with the next of these, in order. */
+function replies(...answers: Array<[number, unknown]>) {
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    sent.push({ url: String(url), headers: new Headers(), body: '' })
+    const [status, body] = answers[Math.min(sent.length - 1, answers.length - 1)]
+    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+  }) as typeof fetch
+}
 const keys = (set: Partial<Record<(typeof KEYS)[number], string>>) => {
   for (const k of KEYS) delete process.env[k]
   Object.assign(process.env, set)
@@ -114,6 +122,23 @@ describe('the providers’ answers', () => {
     keys({ GEMINI_API_KEY: 'g' })
     reply(429, { error: { message: 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 0' } })
     await assert.rejects(makeImage('gemini', 'a burger', [], 'u'), (e: unknown) => e instanceof AiError && e.status === 429 && /billing turned on/.test(e.message))
+    assert.equal(sent.length, 1, 'a quota refusal is not retried')
+  })
+
+  it('asks Gemini once more when it is busy, and gets the answer', async () => {
+    keys({ GEMINI_API_KEY: 'g' })
+    const busy = { error: { message: 'This model is currently experiencing high demand. Please try again later.' } }
+    replies([503, busy], [200, { candidates: [{ content: { parts: [{ text: JSON.stringify(answer()) }] } }] }])
+    const { decision } = await decide('gemini', [], 'Remove tomato', ctx)
+    assert.equal(decision.changeNote, 'Removed tomato')
+    assert.equal(sent.length, 2)
+  })
+
+  it('gives up after the second busy answer and tells the chef why', async () => {
+    keys({ GEMINI_API_KEY: 'g' })
+    replies([503, { error: { message: 'This model is currently experiencing high demand.' } }])
+    await assert.rejects(decide('gemini', [], 'x', ctx), (e: unknown) => e instanceof AiError && e.status === 503 && /high demand/.test(e.message))
+    assert.equal(sent.length, 2, 'one retry, not more')
   })
 
   it('reads Claude’s structured answer and its token counts', async () => {

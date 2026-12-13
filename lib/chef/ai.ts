@@ -358,15 +358,26 @@ async function openai(path: string, body: object | FormData): Promise<Response> 
   return res
 }
 
+const GEMINI_RETRY_MS = 2_000
+
 async function gemini(model: string, body: object): Promise<GeminiBody> {
   const key = process.env.GEMINI_API_KEY
   if (!key) throw new AiError(503, 'GEMINI_API_KEY is not set. Add it to .env and restart the server.')
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(150_000),
-  })
+  const send = () =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(150_000),
+    })
+  let res = await send()
+  // "High demand" (503) usually passes within seconds, so it is asked once more, of the same model. Nothing else is
+  // retried: a timeout would double an already long wait, and a refused key or quota will not change on a retry.
+  if (res.status === 503) {
+    await res.body?.cancel()
+    await new Promise((r) => setTimeout(r, GEMINI_RETRY_MS))
+    res = await send()
+  }
   if (!res.ok) {
     const message = providerMessage(await res.text().catch(() => ''))?.split('\n')[0]
     // A free-tier key has no image allowance at all, which reads like a rate limit; say what to do about it.
